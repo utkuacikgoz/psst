@@ -1,5 +1,6 @@
 """App Store In-App Events (owner picks: "Draw someone new" 4A on 19 Oct 2026; Halloween
-doodles, Streak week and Say it your way 2A 3A 4A the same day), made through the App
+doodles, Streak week and Say it your way 2A 3A 4A the same day; Miss you this season and Psst your
+valentine, 20 Nov 2026), made through the App
 Store Connect API.
 
 Idempotent: finds each event by its reference name, creates what's missing and fills only
@@ -48,6 +49,21 @@ EVENTS = [
               "shortDescription": "Pick the word your people see",
               "longDescription": "With Psst+, your people see hey, boop, oi, yo, mwah or psst psst instead of psst. "
                                  "Pick yours once, for everyone."}},
+    # Owner picks 2A and 3A (copy, 20 Nov 2026) and art 2A 3A (marketing round 2, 20 Nov 2026).
+    {"reference": "Miss you this season (Dec 2026)", "slug": "miss-you-this-season", "badge": "SPECIAL_EVENT",
+     "purpose": "ATTRACT_NEW_USERS", "purchase": "NO_COST_ASSOCIATED",
+     "publish": "2026-12-15T16:00:00Z", "start": "2026-12-19T00:00:00Z", "end": "2027-01-02T23:59:00Z",
+     "copy": {"name": "Miss you this season",
+              "shortDescription": "Draw them something for their Home Screen",
+              "longDescription": "Apart for the holidays? Hold their band, draw a tree, a snowman or a heart, and it "
+                                 "lands on their widget. Free."}},
+    {"reference": "Psst your valentine (Feb 2027)", "slug": "psst-your-valentine", "badge": "SPECIAL_EVENT",
+     "purpose": "ATTRACT_NEW_USERS", "purchase": "NO_COST_ASSOCIATED",
+     "publish": "2027-01-31T16:00:00Z", "start": "2027-02-07T00:00:00Z", "end": "2027-02-15T23:59:00Z",
+     "copy": {"name": "Psst your valentine",
+              "shortDescription": "Draw a heart that lands on their Home Screen",
+              "longDescription": "Send your person a doodle link. It stays sealed until they open Psst, then it's "
+                                 "the first thing they see."}},
 ]
 IMAGES = {"EVENT_CARD": "card-1920x1080", "EVENT_DETAILS_PAGE": "details-1080x1920"}
 

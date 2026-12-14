@@ -232,3 +232,6 @@ The hero's drawn phone is tappable (1A): its first band, ZOE, reads "Tap to psst
 ### Rating (owner go 27 Nov 2026, pick 1A 28 Nov 2026)
 - The rating prompt (Apple's request) can be asked from the day after this phone's first Psst, at a happy moment (a two-way Psst, a streak growing past 3 days, a SAME MOMENT, pssting back a doodle): at most once per app version, 120 days apart, three a year, counted only when home requests it.
 - Settings front page, under Privacy and help: "Rate Psst on the App Store" with an arrow, in the link style, opening the App Store's write-a-review page.
+
+### In-app events: Miss you this season, Psst your valentine (owner picks 2A 3A, 20 Nov 2026)
+- Miss you this season (19 Dec – 2 Jan): a snowman from Mia and a tree from Zoe as polaroids on winter navy. Psst your valentine (7–15 Feb): a heart from Kim and two hearts from Alex on deep wine. Art in brand/appstore/event-*.png, events in scripts/app_event.py.

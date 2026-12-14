@@ -36,7 +36,7 @@ final class LiveScreenshotTests: XCTestCase {
 
         // Ada's unseen Psst opens the full-screen arrival, which clears itself.
         // While it shows, VoiceOver (and so this test) can't reach the bands behind it.
-        XCTAssertTrue(app.buttons["Psst from Ada"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["arrival.Ada"].waitForExistence(timeout: 10))
         wait(0.4)
         shot("live-03-arrival")
         wait(2.2)
@@ -79,24 +79,24 @@ final class LiveScreenshotTests: XCTestCase {
         app.alerts.firstMatch.buttons["Cancel"].tap()
         wait(0.6)
 
-        app.buttons["Invite someone"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Share my invite"].waitForExistence(timeout: 5))
+        app.buttons["home.invite"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["invite.share"].waitForExistence(timeout: 5))
         wait(0.4)
         shot("live-10-invite")
-        app.buttons["Share my invite"].tap()
+        app.buttons["invite.share"].tap()
         XCTAssertTrue(app.buttons["Share invite"].waitForExistence(timeout: 5))
         wait(0.4)
         shot("live-11-invite-created")
         app.buttons["Back"].tap()
-        XCTAssertTrue(app.buttons["I have a code"].waitForExistence(timeout: 5))
-        app.buttons["I have a code"].tap()
-        let code = app.textFields["Invite code"]
+        XCTAssertTrue(app.buttons["invite.haveCode"].waitForExistence(timeout: 5))
+        app.buttons["invite.haveCode"].tap()
+        let code = app.textFields["invite.code"]
         XCTAssertTrue(code.waitForExistence(timeout: 5))
         code.tap()
         code.typeText("K7QX4MPA\n")
         wait(0.8)
         shot("live-12-invite-preview")
-        app.buttons["Connect with Lily"].tap()
+        app.buttons["invite.connect"].tap()
         // The sheet closes and Lily gets the full-screen welcome.
         wait(1.0)
         shot("live-15-welcome")

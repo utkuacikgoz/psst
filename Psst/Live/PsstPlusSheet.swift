@@ -89,6 +89,7 @@ struct PsstPlusSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .accessibilityIdentifier("plus.done")
                 }
             }
         }
@@ -126,6 +127,7 @@ struct PsstPlusSheet: View {
                 }
                 .listRowBackground(Color.psstCanvas)
                 .disabled(purchases.state == .purchasing)
+                .accessibilityIdentifier("plus.unlock")
             } else if purchases.loadFailed {
                 Button("Couldn't reach the App Store. Try again.") { Task { await purchases.load() } }
             } else {
@@ -257,6 +259,7 @@ private struct SoundSection: View {
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Play \(sound.title)")
+                    .accessibilityIdentifier("sound.play.\(sound.file)")
                     Button {
                         choose(sound.file)
                     } label: {
@@ -451,6 +454,7 @@ struct ColourSheet: View {
                 Text("Only your phone shows this.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("colour.note")
             }
             .padding(Tokens.sheetInset)
             .navigationTitle("\(connection.otherName)'s colour")

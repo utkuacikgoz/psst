@@ -163,10 +163,12 @@ struct InviteSheet: View {
                 if invite == nil, let progress { invite = progress.invite }
                 if invite == nil { create() }
             }
+            .accessibilityIdentifier("invite.share")
             chooserBand(title: "I have a code", subtitle: String(localized: "Someone invited you"), color: Color(hex: 0x5F61AE)) {
                 withAnimation { mode = .enter }
                 codeFocused = true
             }
+            .accessibilityIdentifier("invite.haveCode")
         }
     }
 
@@ -415,6 +417,7 @@ struct InviteSheet: View {
                     .onSubmit(check)
                     .disabled(isChecking || isAccepting)
                     .accessibilityLabel("Invite code")
+                    .accessibilityIdentifier("invite.code")
                     .onChange(of: code) { preview = nil; enterError = nil }
 
                 // Copied from the invite page or a message: no paste permission prompt.
@@ -447,6 +450,7 @@ struct InviteSheet: View {
             if let preview, preview.status == .pending {
                 whiteBand(title: String(localized: "Connect with \(preview.inviterName ?? String(localized: "them"))"),
                           busy: isAccepting, action: accept)
+                    .accessibilityIdentifier("invite.connect")
             } else if preview == nil {
                 whiteBand(title: String(localized: "Check code"), busy: isChecking, action: check)
                     .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty)

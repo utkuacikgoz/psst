@@ -799,6 +799,7 @@ struct LiveHomeView: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Invite someone")
+        .accessibilityIdentifier("home.invite")
     }
 
     @ViewBuilder private var notices: some View {
@@ -986,6 +987,7 @@ struct LiveHomeView: View {
                 } label: {
                     Label("Colour…", systemImage: "paintpalette")
                 }
+                .accessibilityIdentifier("band.colour")
             }
             .accessibilityAction(named: "Super Psst") { superPerson = connection }
             .accessibilityAction(named: "Doodle") { doodlePerson = connection }

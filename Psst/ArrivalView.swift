@@ -121,6 +121,8 @@ struct ArrivalView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(announcement)
+        // UI tests find the moment by this in every language (the label is translated).
+        .accessibilityIdentifier("arrival.\(name)")
         .accessibilityHint(hint)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: "Close", onDone)

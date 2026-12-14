@@ -19,9 +19,14 @@ on:
         type: choice
         options: [standard, largest]
         default: standard
+      language:
+        description: App language (5A, 14 Dec 2026); each language publishes to its own screenshots branch
+        type: choice
+        options: [en, tr, es-MX, de, ja, pt-BR]
+        default: en
 
 concurrency:
-  group: ios-${{ github.event_name }}-${{ github.ref }}
+  group: ios-${{ github.event_name }}-${{ github.ref }}-${{ inputs.language }}
   cancel-in-progress: true
 
 permissions:
@@ -30,7 +35,7 @@ permissions:
 jobs:
   unit-tests:
     if: github.event_name != 'workflow_dispatch'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -48,7 +53,7 @@ jobs:
 
   screenshots:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 25
     permissions:
       contents: write
@@ -59,11 +64,18 @@ jobs:
         env:
           TESTS: ${{ inputs.tests }}
           TEXT_SIZE: ${{ inputs.text_size }}
+          LANGUAGE: ${{ inputs.language }}
         run: |
           set -o pipefail
           UDID=$(python3 scripts/pick_simulators.py large)
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
+          # The simulator's language and region, read by the app when it launches.
+          if [ -n "$LANGUAGE" ] && [ "$LANGUAGE" != en ]; then
+            case "$LANGUAGE" in tr) locale=tr_TR;; es-MX) locale=es_MX;; de) locale=de_DE;; ja) locale=ja_JP;; pt-BR) locale=pt_BR;; esac
+            xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array "$LANGUAGE"
+            xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string "$locale"
+          fi
           [ "$TEXT_SIZE" = largest ] && size=accessibility-extra-extra-extra-large || size=large
           xcrun simctl ui "$UDID" content_size "$size"
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 \
@@ -80,11 +92,14 @@ jobs:
           exit $status
       - name: Publish to the screenshots branch
         if: always()
+        env:
+          LANGUAGE: ${{ inputs.language }}
         run: |
           [ -n "$(ls shots/*.png 2>/dev/null)" ] || { echo "No screenshots."; exit 0; }
           cd shots
-          git init -q -b screenshots
+          branch=screenshots; [ -n "$LANGUAGE" ] && [ "$LANGUAGE" != en ] && branch="screenshots-$LANGUAGE"
+          git init -q -b "$branch"
           git config user.name "Utku"
           git config user.email "55285576+utkuacikgoz@users.noreply.github.com"
           git add -A && git commit -q -m "Screenshots for ${GITHUB_SHA::7} [skip ci]"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" screenshots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "$branch"

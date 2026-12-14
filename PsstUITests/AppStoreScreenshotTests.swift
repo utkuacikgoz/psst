@@ -60,7 +60,7 @@ final class AppStoreScreenshotTests: XCTestCase {
         // Psst+ before buying: also the purchase's App Review screenshot.
         XCTAssertTrue(app.buttons["arrival.Lily"].waitForNonExistence(timeout: 12))
         app.buttons["Psst+"].tap()
-        XCTAssertTrue(app.buttons["plus.unlock"].waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal(app.buttons["plus.unlock"], in: app))
         wait(0.6)
         shot("06-psst-plus")
     }
@@ -72,7 +72,7 @@ final class AppStoreScreenshotTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Psst+"].waitForExistence(timeout: 10))
         app.buttons["Psst+"].tap()
-        XCTAssertTrue(app.buttons["plus.unlock"].waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal(app.buttons["plus.unlock"], in: app))
         wait(0.6)
         shot("psst-plus")
     }
@@ -86,10 +86,11 @@ final class AppStoreScreenshotTests: XCTestCase {
         // Let Mia's arrival play out before opening anything. The bands behind it
         // are hidden from accessibility until it closes, so Mia's band appearing
         // is the sign it has closed.
-        XCTAssertTrue(app.buttons["arrival.Mia"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Mia"].waitForExistence(timeout: 15))
+        // Without -PsstUITestHoldMoments the moment lasts about two seconds and can be
+        // gone before the first query, so wait only for the band behind it.
+        XCTAssertTrue(app.buttons["Mia"].waitForExistence(timeout: 20))
         app.buttons["Psst+"].tap()
-        XCTAssertTrue(app.buttons["sound.play.psst.wav"].waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal(app.buttons["sound.play.psst.wav"], in: app))
         wait(0.6)
         shot("07-psst-plus-unlocked")
         app.buttons["plus.done"].tap()
@@ -101,6 +102,17 @@ final class AppStoreScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["colour.note"].waitForExistence(timeout: 5))
         wait(0.6)
         shot("08-colour")
+    }
+
+    /// Psst+ is a list: rows below the fold (Unlock since the stamps line, 1.0.11)
+    /// exist only once scrolled to, so swipe up until the element appears.
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        if element.waitForExistence(timeout: 5) { return true }
+        for _ in 0..<5 {
+            app.swipeUp()
+            if element.waitForExistence(timeout: 1) { return true }
+        }
+        return false
     }
 
     private func wait(_ seconds: TimeInterval) {

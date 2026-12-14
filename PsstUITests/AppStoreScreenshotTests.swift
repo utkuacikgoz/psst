@@ -89,6 +89,10 @@ final class AppStoreScreenshotTests: XCTestCase {
         // Without -PsstUITestHoldMoments the moment lasts about two seconds and can be
         // gone before the first query, so wait only for the band behind it.
         XCTAssertTrue(app.buttons["Mia"].waitForExistence(timeout: 20))
+        // The moment fades out over the bands; a tap before it's gone lands on it and
+        // pssts Mia back (seen in the en run: "Sent just now", Psst+ never opened).
+        _ = app.buttons["arrival.Mia"].waitForNonExistence(timeout: 10)
+        wait(0.8)
         app.buttons["Psst+"].tap()
         XCTAssertTrue(reveal(app.buttons["sound.play.psst.wav"], in: app))
         wait(0.6)

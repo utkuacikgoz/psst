@@ -49,7 +49,7 @@ struct MischiefCat: View {
 /// The cat in home's pull gaps (owner pick 2A, 14 Oct 2026): happy, waving a paw,
 /// with a word under it. "I'm here!" above the bands, "Psst!" under the + band.
 struct PullCat: View {
-    let text: String
+    let text: LocalizedStringKey
     /// The colour behind it, for the cat's eyes.
     var eyes: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -309,11 +309,11 @@ struct ShakeArcs: Shape {
 enum ExchangeTime {
     static func label(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
         let elapsed = max(0, now.timeIntervalSince(date))
-        if elapsed < 60 { return "Just now" }
-        if elapsed < 3600 { return "\(Int(elapsed / 60))m ago" }
+        if elapsed < 60 { return String(localized: "Just now") }
+        if elapsed < 3600 { return String(localized: "\(Int(elapsed / 60))m ago", comment: "Minutes since the last Psst, short: 5m ago") }
         if calendar.isDate(date, inSameDayAs: now) { return date.formatted(date: .omitted, time: .shortened) }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
-            return "Yesterday"
+            return String(localized: "Yesterday")
         }
         return date.formatted(date: .abbreviated, time: .omitted)
     }
@@ -357,7 +357,7 @@ struct FeatureIntroSheet: View {
         .presentationBackground(Color.psstCanvas)
     }
 
-    private func item(_ title: String, _ detail: String, symbol: String) -> some View {
+    private func item(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, symbol: String) -> some View {
         HStack(alignment: .top, spacing: Tokens.Space.l) {
             Image(systemName: symbol)
                 .font(.psst(.body, weight: .bold))
@@ -383,11 +383,19 @@ struct ActivityView: View {
     enum Direction: String, CaseIterable, Identifiable {
         case sent = "Sent to", received = "Received from", both = "Both"
         var id: String { rawValue }
+        /// The picker's words (the raw value stays the English id).
+        var title: String {
+            switch self {
+            case .sent: String(localized: "Sent to")
+            case .received: String(localized: "Received from")
+            case .both: String(localized: "Both")
+            }
+        }
         var heading: String {
             switch self {
-            case .sent: "Most sent to"
-            case .received: "Most received from"
-            case .both: "Most exchanged with"
+            case .sent: String(localized: "Most sent to")
+            case .received: String(localized: "Most received from")
+            case .both: String(localized: "Most exchanged with")
             }
         }
     }
@@ -484,7 +492,7 @@ struct ActivityView: View {
 
     @ViewBuilder private var controls: some View {
         let who = Picker("Rank by", selection: $direction) {
-            ForEach(Direction.allCases) { Text($0.rawValue).tag($0) }
+            ForEach(Direction.allCases) { Text($0.title).tag($0) }
         }
         if dynamicTypeSize.isAccessibilitySize {
             who.pickerStyle(.inline)
@@ -641,22 +649,22 @@ struct SuperPsstSheet: View {
         case .gone:
             VStack(spacing: Tokens.Space.l) {
                 MischiefCat().frame(width: 84, height: 68).opacity(0.55)
-                Text("\(name) isn't here any more".uppercased())
-                    .bandTitle("\(name) isn't here any more", size: titleSize, tracking: Tokens.Band.titleTracking)
+                Text("\(name.uppercased()) ISN'T HERE ANY MORE")
+                    .bandTitle(String(localized: "\(name) isn't here any more"), size: titleSize, tracking: Tokens.Band.titleTracking)
                     .accessibilityAddTraits(.isHeader)
-                detail("They left or removed the connection. Your Super Psst wasn't used.")
+                detail(String(localized: "They left or removed the connection. Your Super Psst wasn't used."))
             }
         case .used(let resetsAt) where !purchases.isUnlocked:
             VStack(spacing: Tokens.Space.m) {
                 head(compact: true)
-                statusLine("Used for today", detail: resetLine(resetsAt, now: now))
+                statusLine(String(localized: "Used for today"), detail: resetLine(resetsAt, now: now))
                 plusOffer
                 if let message = purchaseMessage { note(message) }
-                note("Pssting, replies and invites are always free.")
+                note(String(localized: "Pssting, replies and invites are always free."))
             }
         default:
             VStack(spacing: Tokens.Space.l) {
-                head(title: mode == .sent ? "SENT" : "SUPER PSST", dimmed: isDimmed(mode))
+                head(title: mode == .sent ? String(localized: "SENT") : String(localized: "SUPER PSST"), dimmed: isDimmed(mode))
                 middle(mode, now: now)
             }
         }
@@ -672,12 +680,12 @@ struct SuperPsstSheet: View {
     private var purchaseMessage: String? {
         switch purchases.state {
         case .failed(let message): message
-        case .pending: "Waiting for approval. Psst+ unlocks when it's approved."
+        case .pending: String(localized: "Waiting for approval. Psst+ unlocks when it's approved.")
         default: nil
         }
     }
 
-    private func head(title: String = "SUPER PSST", dimmed: Bool = false, compact: Bool = false) -> some View {
+    private func head(title: String = String(localized: "SUPER PSST"), dimmed: Bool = false, compact: Bool = false) -> some View {
         VStack(spacing: compact ? Tokens.Space.m : Tokens.Space.l) {
             MischiefCat().frame(width: compact ? 64 : 84, height: compact ? 52 : 68)
             VStack(spacing: Tokens.Space.xs) {
@@ -699,17 +707,17 @@ struct SuperPsstSheet: View {
     @ViewBuilder private func middle(_ mode: Mode, now: Date) -> some View {
         switch mode {
         case .available:
-            sparkleLine("1 available today")
+            sparkleLine(String(localized: "1 available today"))
             if verificationFailed { couldntConfirm(stillFree: true) } else { soundNote }
         case .unlimited:
             VStack(spacing: Tokens.Space.xs) {
-                sparkleLine("Unlimited Super Pssts")
-                detail("With Psst+. Thank you.")
+                sparkleLine(String(localized: "Unlimited Super Pssts"))
+                detail(String(localized: "With Psst+. Thank you."))
             }
             soundNote
         case .used(let resetsAt):
             // Psst+ bought on this phone but not confirmed yet: never offer it again.
-            statusLine("Used for today", detail: resetLine(resetsAt, now: now))
+            statusLine(String(localized: "Used for today"), detail: resetLine(resetsAt, now: now))
             couldntConfirm(stillFree: false)
         case .loading:
             if checkingPlus {
@@ -722,26 +730,26 @@ struct SuperPsstSheet: View {
                     Capsule().fill(Color.onCanvas.opacity(0.25)).frame(width: 160, height: 14)
                         .modifier(SendingShimmer(active: true))
                         .accessibilityHidden(true)
-                    note("Checking today's Super Psst…")
+                    note(String(localized: "Checking today's Super Psst…"))
                 }
             }
             soundNote
         case .couldntLoad:
             if store.isOffline {
-                statusLine("You're offline", detail: "Super Psst needs a connection. Nothing was sent.")
+                statusLine(String(localized: "You're offline"), detail: String(localized: "Super Psst needs a connection. Nothing was sent."))
             } else {
-                statusLine("Couldn't reach Psst", detail: "Try again.")
+                statusLine(String(localized: "Couldn't reach Psst"), detail: String(localized: "Try again."))
             }
         case .sending:
-            sparkleLine("Sending…").opacity(0.6)
+            sparkleLine(String(localized: "Sending…")).opacity(0.6)
         case .sent:
-            note("Closing…")
+            note(String(localized: "Closing…"))
         case .superFailed:
-            statusLine("Didn't make it", detail: "Trying again won't use another Super Psst.")
+            statusLine(String(localized: "Didn't make it"), detail: String(localized: "Trying again won't use another Super Psst."))
         case .earlierFailed:
-            statusLine("Your last Psst to \(name) didn't make it", detail: "Send that one first, then your Super Psst.")
+            statusLine(String(localized: "Your last Psst to \(name) didn't make it"), detail: String(localized: "Send that one first, then your Super Psst."))
         case .paused:
-            statusLine("A little breather", detail: "You've pssted \(name) a lot this minute.")
+            statusLine(String(localized: "A little breather"), detail: String(localized: "You've pssted \(name) a lot this minute."))
         case .gone:
             EmptyView()
         }
@@ -751,7 +759,7 @@ struct SuperPsstSheet: View {
     private var plusOffer: some View {
         VStack(spacing: Tokens.Space.xs) {
             Text("PSST+")
-                .bandTitle("Psst+", size: plusTitleSize, tracking: Tokens.Band.titleTracking)
+                .bandTitle(String(localized: "Psst+"), size: plusTitleSize, tracking: Tokens.Band.titleTracking)
             Text("Your word, unlimited Super Pssts, whisper sounds and widgets.")
                 .font(.psst(.callout, weight: .bold))
             Text("One purchase. Yours for good. No subscription.")
@@ -821,13 +829,14 @@ struct SuperPsstSheet: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var soundNote: some View { note("Their sound settings still apply.") }
+    private var soundNote: some View { note(String(localized: "Their sound settings still apply.")) }
 
     /// "Next free one at 3:00 AM · in 6 h 12 m": a plain fact, never a purchase timer.
     private func resetLine(_ resetsAt: Date, now: Date) -> String {
         let minutes = max(1, Int(resetsAt.timeIntervalSince(now) / 60))
-        let wait = minutes >= 60 ? "\(minutes / 60) h \(minutes % 60) m" : "\(minutes) m"
-        return "Next free one at \(resetsAt.formatted(date: .omitted, time: .shortened)) · in \(wait)"
+        let wait = minutes >= 60 ? String(localized: "\(minutes / 60) h \(minutes % 60) m") : String(localized: "\(minutes) m")
+        let time = resetsAt.formatted(date: .omitted, time: .shortened)
+        return String(localized: "Next free one at \(time) · in \(wait)")
     }
 
     // MARK: Band
@@ -842,13 +851,13 @@ struct SuperPsstSheet: View {
                         .frame(minHeight: Tokens.minTouch)
                         .padding(.bottom, Tokens.Space.s)
                 }
-                band("SEND SUPER PSST", label: "Send Super Psst") { Task { await submit() } }
+                band(String(localized: "SEND SUPER PSST"), label: String(localized: "Send Super Psst")) { Task { await submit() } }
             case .unlimited:
-                band("SEND SUPER PSST", label: "Send Super Psst") { Task { await submit() } }
+                band(String(localized: "SEND SUPER PSST"), label: String(localized: "Send Super Psst")) { Task { await submit() } }
             case .loading:
-                band("SEND SUPER PSST", label: "Send Super Psst", enabled: false) {}
+                band(String(localized: "SEND SUPER PSST"), label: String(localized: "Send Super Psst"), enabled: false) {}
             case .used where !purchases.isUnlocked:
-                band(unlockTitle, label: "Unlock Psst+", enabled: purchases.state != .purchasing,
+                band(unlockTitle, label: String(localized: "Unlock Psst+"), enabled: purchases.state != .purchasing,
                      sweeping: purchases.state == .purchasing) { unlock() }
                 HStack(spacing: Tokens.Space.l) {
                     Button("Restore purchase") { Task { await purchases.restore(); await load() } }
@@ -858,7 +867,7 @@ struct SuperPsstSheet: View {
                 .frame(minHeight: Tokens.minTouch)
                 .padding(.top, Tokens.Space.xs)
             case .used, .couldntLoad, .superFailed:
-                band("TRY AGAIN", label: "Try again") {
+                band(String(localized: "TRY AGAIN"), label: String(localized: "Try again")) {
                     if mode == .superFailed {
                         // Same event ID: it can't send twice or use a second free one.
                         sending = true
@@ -868,23 +877,24 @@ struct SuperPsstSheet: View {
                     }
                 }
             case .sending:
-                band("SENDING…", label: "Sending", enabled: false, sweeping: true) {}
+                band(String(localized: "SENDING…"), label: String(localized: "Sending"), enabled: false, sweeping: true) {}
             case .sent:
-                band("SUPER PSST SENT", label: "Super Psst sent") { dismiss() }
+                band(String(localized: "SUPER PSST SENT"), label: String(localized: "Super Psst sent")) { dismiss() }
             case .earlierFailed:
-                band("RETRY THAT PSST", label: "Retry that Psst") { store.tap(connection) }
+                band(String(localized: "RETRY THAT PSST"), label: String(localized: "Retry that Psst")) { store.tap(connection) }
             case .paused(let until):
                 let seconds = max(0, Int(until.timeIntervalSince(now).rounded(.up)))
-                band("TRY AGAIN IN \(seconds / 60):\(String(format: "%02d", seconds % 60))",
-                     label: "Try again in \(seconds) seconds", enabled: false) {}
+                let clock = "\(seconds / 60):\(String(format: "%02d", seconds % 60))"
+                band(String(localized: "TRY AGAIN IN \(clock)"),
+                     label: String(localized: "Try again in \(seconds) seconds"), enabled: false) {}
             case .gone:
-                band("CLOSE", label: "Close") { dismiss() }
+                band(String(localized: "CLOSE"), label: String(localized: "Close")) { dismiss() }
             }
         }
     }
 
     private var unlockTitle: String {
-        purchases.displayPrice.map { "UNLOCK PSST+ · \($0)" } ?? "UNLOCK PSST+"
+        purchases.displayPrice.map { String(localized: "UNLOCK PSST+ · \($0)") } ?? String(localized: "UNLOCK PSST+")
     }
 
     private func band(_ title: String, label: String, enabled: Bool = true, sweeping: Bool = false,
@@ -992,7 +1002,7 @@ struct WeeklyRecapView: View {
                 VStack(spacing: 0) {
                     VStack(spacing: Tokens.Space.xs) {
                         Text("YOUR WEEK")
-                            .bandTitle("Your week", size: titleSize, tracking: Tokens.Band.titleTracking)
+                            .bandTitle(String(localized: "Your week"), size: titleSize, tracking: Tokens.Band.titleTracking)
                             .accessibilityAddTraits(.isHeader)
                         if let recap { Text(recap.rangeLabel).font(.psst(.subheadline, weight: .semibold)) }
                     }
@@ -1057,7 +1067,7 @@ struct WeeklyRecapView: View {
                 band(color: .addBand) {
                     // 4A (owner pick, 16 Oct 2026): one Psst is "1 PSST".
                     Text(recap.total == 1 ? LocalizedStringKey("1 PSST") : "\(recap.total) PSSTS")
-                        .bandTitle(recap.total == 1 ? "1 Psst" : "\(recap.total) Pssts", size: bigSize, tracking: Tokens.Band.titleTracking)
+                        .bandTitle(recap.total == 1 ? String(localized: "1 Psst") : String(localized: "\(recap.total) Pssts"), size: bigSize, tracking: Tokens.Band.titleTracking)
                     Text("\(recap.sent) sent · \(recap.received) received")
                         .font(.psst(.subheadline, weight: .semibold))
                 }
@@ -1080,7 +1090,7 @@ struct WeeklyRecapView: View {
                         HStack(spacing: Tokens.Space.s) {
                             Image(systemName: "flame.fill").font(.psst(size: bigSize * 0.6, weight: .black))
                             Text("\(streak.days) DAYS")
-                                .bandTitle("\(streak.days) days", size: bigSize, tracking: Tokens.Band.titleTracking)
+                                .bandTitle(String(localized: "\(streak.days) days"), size: bigSize, tracking: Tokens.Band.titleTracking)
                         }
                         Text("with \(streak.name) · still going")
                             .font(.psst(.subheadline, weight: .semibold))

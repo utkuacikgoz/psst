@@ -104,18 +104,18 @@ struct PsstControlStatus: Codable {
 
         var text: String {
             switch self {
-            case .sending: "Sending…"
-            case .sent: "Sent ✓"
-            case .paused: "Paused, try in a minute"
+            case .sending: String(localized: "Sending…")
+            case .sent: String(localized: "Sent ✓")
+            case .paused: String(localized: "Paused, try in a minute")
             }
         }
 
         /// What VoiceOver says (no "check mark").
         var spoken: String {
             switch self {
-            case .sending: "Sending"
-            case .sent: "Sent"
-            case .paused: "Paused, try in a minute"
+            case .sending: String(localized: "Sending")
+            case .sent: String(localized: "Sent")
+            case .paused: String(localized: "Paused, try in a minute")
             }
         }
     }
@@ -194,7 +194,7 @@ struct PsstControl: ControlWidget {
             let phase = PsstControlStatus.current(for: person?.id)
             ControlWidgetButton(action: SendPsstFromControlIntent(person: person)) {
                 Label {
-                    Text(person.map { "Psst \($0.name)" } ?? "Psst")
+                    Text(person.map { String(localized: "Psst \($0.name)") } ?? "Psst")
                     if let phase {
                         Text(phase.text).accessibilityLabel(phase.spoken)
                     }

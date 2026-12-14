@@ -77,7 +77,7 @@ struct InviteSheet: View {
             NotificationAskCard { askingNotifications = false }
         }
         .fullScreenCover(isPresented: $drawingInvite, onDismiss: { if inviteDoodle != nil { createDoodle() } }) {
-            DoodleSheet(title: "For someone new", sendTitle: "SEND AS A LINK", color: Color(hex: 0xAC3E68)) { strokes in
+            DoodleSheet(title: String(localized: "For someone new"), sendTitle: String(localized: "SEND AS A LINK"), color: Color(hex: 0xAC3E68)) { strokes in
                 inviteDoodle = strokes
                 return true
             }
@@ -130,13 +130,13 @@ struct InviteSheet: View {
                 .frame(maxWidth: .infinity).padding(.top, Tokens.Space.s)
             // 5A (owner pick, 14 Oct): psst someone who isn't on Psst; the Psst is the invite.
             chooserBand(title: "Psst someone new",
-                        subtitle: creatingPsst ? "Getting your Psst ready…" : "Not on Psst yet? Your Psst is the invite.",
-                        color: Color(hex: 0xAC3E68), tag: "NEW") { createPsst() }
+                        subtitle: creatingPsst ? String(localized: "Getting your Psst ready…") : String(localized: "Not on Psst yet? Your Psst is the invite."),
+                        color: Color(hex: 0xAC3E68), tag: String(localized: "NEW")) { createPsst() }
             if let psstError { errorLine(psstError) }
             chooserBand(title: "Draw someone new",
-                        subtitle: creatingDoodle ? "Getting your doodle ready…"
-                            : "Draw them something ✎ They see it when they join.",
-                        color: Color(hex: 0xC2185B), tag: "NEW") {
+                        subtitle: creatingDoodle ? String(localized: "Getting your doodle ready…")
+                            : String(localized: "Draw them something ✎ They see it when they join."),
+                        color: Color(hex: 0xC2185B), tag: String(localized: "NEW")) {
                 // A drawing whose link failed is sent again rather than drawn again; one
                 // whose share was cancelled is offered again rather than lost.
                 if let unsentDoodle {
@@ -146,7 +146,9 @@ struct InviteSheet: View {
             if let doodleError { errorLine(doodleError) }
             // 3A (owner pick, 18 Oct 2026): say the Psst is waiting, and until when.
             if let psstWaitingUntil {
-                Text("Your \(waitingIsDoodle ? "doodle" : "Psst") is waiting for them · expires \(psstWaitingUntil.formatted(.dateTime.month(.abbreviated).day()))")
+                (waitingIsDoodle
+                    ? Text("Your doodle is waiting for them · expires \(psstWaitingUntil.formatted(.dateTime.month(.abbreviated).day()))")
+                    : Text("Your Psst is waiting for them · expires \(psstWaitingUntil.formatted(.dateTime.month(.abbreviated).day()))"))
                     .font(.psst(.subheadline, weight: .bold))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Tokens.Space.m)
@@ -155,22 +157,24 @@ struct InviteSheet: View {
                     .padding(.horizontal, Tokens.Space.l)
                     .padding(.vertical, Tokens.Space.s)
             }
-            chooserBand(title: "Share my invite", subtitle: progress?.summary() ?? "Send a link to your friends", color: .inviteGold) {
+            chooserBand(title: "Share my invite", subtitle: progress?.summary() ?? String(localized: "Send a link to your friends"), color: .inviteGold) {
                 withAnimation { mode = .share }
                 // Keep sharing the code that's already filling up, rather than starting a new one.
                 if invite == nil, let progress { invite = progress.invite }
                 if invite == nil { create() }
             }
-            chooserBand(title: "I have a code", subtitle: "Someone invited you", color: Color(hex: 0x5F61AE)) {
+            chooserBand(title: "I have a code", subtitle: String(localized: "Someone invited you"), color: Color(hex: 0x5F61AE)) {
                 withAnimation { mode = .enter }
                 codeFocused = true
             }
         }
     }
 
-    private func chooserBand(title: String, subtitle: String, color: Color, tag: String? = nil,
+    /// `title` is a literal at each call, so it's extracted for translation; shown in the app's language.
+    private func chooserBand(title titleResource: LocalizedStringResource, subtitle: String, color: Color, tag: String? = nil,
                              action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let title = String(localized: titleResource)
+        return Button(action: action) {
             VStack(spacing: Tokens.Space.s) {
                 if let tag {
                     Text(tag)
@@ -181,7 +185,8 @@ struct InviteSheet: View {
                         .padding(.vertical, 2)
                         .background(Color.surface)
                 }
-                Text(title.uppercased())
+                // localizedUppercase: Turkish capitals keep their dots (YENİ, not YENI).
+                Text(title.localizedUppercase)
                     .bandTitle(title, size: bandTitleSize, tracking: Tokens.Band.titleTracking)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
@@ -264,7 +269,8 @@ struct InviteSheet: View {
                     item: invite.link,
                     message: Text(PsstShare.groupMessage(code: invite.code))
                 ) {
-                    Label(progress?.code == invite.code ? "Share again" : "Share invite", systemImage: "square.and.arrow.up")
+                    Label(progress?.code == invite.code ? String(localized: "Share again") : String(localized: "Share invite"),
+                          systemImage: "square.and.arrow.up")
                         .font(.psst(.body, weight: .semibold))
                         .foregroundStyle(Color.ink)
                         .frame(maxWidth: .infinity, minHeight: Tokens.Band.barMinHeight)
@@ -305,11 +311,11 @@ struct InviteSheet: View {
                 unsentPsst = share
                 psstShare = share
             } catch APIError.server(_, "too_many_invites") {
-                psstError = "That's a lot of invites today. Try again tomorrow."
+                psstError = String(localized: "That's a lot of invites today. Try again tomorrow.")
             } catch APIError.offline {
-                psstError = "You're offline. Try again once you're back online."
+                psstError = String(localized: "You're offline. Try again once you're back online.")
             } catch {
-                psstError = "Couldn't get your Psst ready. Try again."
+                psstError = String(localized: "Couldn't get your Psst ready. Try again.")
             }
             creatingPsst = false
         }
@@ -343,15 +349,15 @@ struct InviteSheet: View {
                 unsentDoodle = share
                 psstShare = share
             } catch APIError.server(_, "too_many_invites") {
-                doodleError = "That's a lot of invites today. Try again tomorrow."
+                doodleError = String(localized: "That's a lot of invites today. Try again tomorrow.")
             } catch APIError.server(_, "invalid_doodle") {
                 // The same strokes would fail again: draw a new one.
                 inviteDoodle = nil
-                doodleError = "Couldn't send that drawing. Draw another?"
+                doodleError = String(localized: "Couldn't send that drawing. Draw another?")
             } catch APIError.offline {
-                doodleError = "You're offline. Try again once you're back online."
+                doodleError = String(localized: "You're offline. Try again once you're back online.")
             } catch {
-                doodleError = "Couldn't get your doodle ready. Try again."
+                doodleError = String(localized: "Couldn't get your doodle ready. Try again.")
             }
             creatingDoodle = false
         }
@@ -365,11 +371,11 @@ struct InviteSheet: View {
             do {
                 invite = try await store.api.createInvite()
             } catch APIError.server(_, "too_many_invites") {
-                createError = "You have 5 open invites. Wait for one to be used or expire."
+                createError = String(localized: "You have 5 open invites. Wait for one to be used or expire.")
             } catch APIError.offline {
-                createError = "You're offline. Try again once you're back online."
+                createError = String(localized: "You're offline. Try again once you're back online.")
             } catch {
-                createError = "Couldn't make an invite. Try again."
+                createError = String(localized: "Couldn't make an invite. Try again.")
             }
             isCreating = false
         }
@@ -424,7 +430,7 @@ struct InviteSheet: View {
                 }
 
                 if let preview {
-                    Text(Self.message(for: preview.status, name: preview.inviterName ?? "them"))
+                    Text(Self.message(for: preview.status, name: preview.inviterName ?? String(localized: "them")))
                         .font(.psst(.body, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -439,9 +445,10 @@ struct InviteSheet: View {
             .background(Color(hex: 0x5F61AE))
 
             if let preview, preview.status == .pending {
-                whiteBand(title: "Connect with \(preview.inviterName ?? "them")", busy: isAccepting, action: accept)
+                whiteBand(title: String(localized: "Connect with \(preview.inviterName ?? String(localized: "them"))"),
+                          busy: isAccepting, action: accept)
             } else if preview == nil {
-                whiteBand(title: "Check code", busy: isChecking, action: check)
+                whiteBand(title: String(localized: "Check code"), busy: isChecking, action: check)
                     .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
@@ -467,13 +474,13 @@ struct InviteSheet: View {
 
     static func message(for status: InvitePreview.Status, name: String) -> String {
         switch status {
-        case .pending: "\(name) invited you."
-        case .own: "This is your own invite. Share it with someone else."
-        case .used: "This invite has no places left. Ask for a new one."
-        case .alreadyConnected: "You're already connected with \(name)."
-        case .revoked: "This invite was cancelled. Ask for a new one."
-        case .expired: "This invite has expired. Ask for a new one."
-        case .invalid: "Hmm, that code doesn't match an invite. Check it and try again."
+        case .pending: String(localized: "\(name) invited you.")
+        case .own: String(localized: "This is your own invite. Share it with someone else.")
+        case .used: String(localized: "This invite has no places left. Ask for a new one.")
+        case .alreadyConnected: String(localized: "You're already connected with \(name).")
+        case .revoked: String(localized: "This invite was cancelled. Ask for a new one.")
+        case .expired: String(localized: "This invite has expired. Ask for a new one.")
+        case .invalid: String(localized: "Hmm, that code doesn't match an invite. Check it and try again.")
         }
     }
 
@@ -486,9 +493,9 @@ struct InviteSheet: View {
             do {
                 preview = try await store.api.previewInvite(code: trimmed)
             } catch APIError.offline {
-                enterError = "You're offline. Try again once you're back online."
+                enterError = String(localized: "You're offline. Try again once you're back online.")
             } catch {
-                enterError = "Couldn't check that code. Try again."
+                enterError = String(localized: "Couldn't check that code. Try again.")
             }
             isChecking = false
         }
@@ -503,11 +510,11 @@ struct InviteSheet: View {
                 _ = try await store.acceptInvite(code: code)
                 dismiss()
             } catch APIError.offline {
-                enterError = "You're offline. Try again once you're back online."
+                enterError = String(localized: "You're offline. Try again once you're back online.")
             } catch {
                 // The invite changed since it was checked; show its current state.
                 preview = try? await store.api.previewInvite(code: code)
-                if preview == nil { enterError = "Couldn't connect. Try again." }
+                if preview == nil { enterError = String(localized: "Couldn't connect. Try again.") }
             }
             isAccepting = false
         }
@@ -524,13 +531,15 @@ struct PsstShare: Identifiable {
     /// The same link, shared again (a new identity so the sheet opens again).
     func again() -> PsstShare { PsstShare(items: items, expiresAt: expiresAt, isDoodle: isDoodle) }
 
-    static let message = "I pssted you. Open it to see, and psst me back."
-    static let doodleMessage = "I drew you something. Open it to see, and psst me back."
+    /// In the sender's language, like the rest of the app.
+    static let message = String(localized: "I pssted you. Open it to see, and psst me back.")
+    static let doodleMessage = String(localized: "I drew you something. Open it to see, and psst me back.")
 
-    /// The group invite's message (13A, 10 Nov 2026). "(code …)" stays at the end:
-    /// InviteSheet.inviteCode(in:) finds the code there when it's pasted.
+    /// The group invite's message (13A, 10 Nov 2026). "(code …)" stays at the end, in
+    /// English in every language: InviteSheet.inviteCode(in:) finds the code after "code"
+    /// when it's pasted.
     static func groupMessage(code: String) -> String {
-        "Join our Psst? One tap says thinking of you. (code \(code))"
+        String(localized: "Join our Psst? One tap says thinking of you.") + " (code \(code))"
     }
 
     /// The same link again (the day-5 reminder, 3A), with the message it first went

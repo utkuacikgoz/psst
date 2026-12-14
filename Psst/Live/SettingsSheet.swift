@@ -41,11 +41,11 @@ struct SettingsSheet: View {
                 Section {
                     NavigationLink("Your Psst activity") { ActivityView() }
                     NavigationLink { recapPage } label: {
-                        LabeledContent("Weekly recap", value: store.recapEnabled == false ? "Off" : "On")
+                        LabeledContent("Weekly recap", value: store.recapEnabled == false ? String(localized: "Off") : String(localized: "On"))
                     }
                     // 5A (owner pick, 10 Nov 2026): off unless you turn it on.
                     NavigationLink { streakSaverPage } label: {
-                        LabeledContent("Streak saver", value: store.streakSaver?.enabled == true ? "On" : "Off")
+                        LabeledContent("Streak saver", value: store.streakSaver?.enabled == true ? String(localized: "On") : String(localized: "Off"))
                     }
                 }
 
@@ -56,7 +56,7 @@ struct SettingsSheet: View {
                     NavigationLink { notificationsPage } label: {
                         // 2A (owner pick, 10 Nov 2026): "Not now" means quiet delivery; say so.
                         if notificationStatus == .provisional {
-                            LabeledContent("Notifications", value: "Quiet")
+                            LabeledContent("Notifications", value: String(localized: "Quiet"))
                         } else {
                             Text("Notifications")
                         }
@@ -185,7 +185,7 @@ struct SettingsSheet: View {
                     }))
                     .disabled(store.streakSaver == nil || savingStreakSaver)
             } footer: {
-                Text(streakSaverFailed ? "Couldn't save that. Try again." : streakSaverFooter)
+                Text(streakSaverFailed ? String(localized: "Couldn't save that. Try again.") : streakSaverFooter)
             }
         }
         .navigationTitle("Streak saver")
@@ -193,10 +193,10 @@ struct SettingsSheet: View {
     }
 
     private var streakSaverFooter: String {
-        let base = "One reminder at 8 PM if a streak is about to go out, never more than one a day. A free streak freeze once a month saves a missed day; Psst+ gets unlimited freezes."
+        let base = String(localized: "One reminder at 8 PM if a streak is about to go out, never more than one a day. A free streak freeze once a month saves a missed day; Psst+ gets unlimited freezes.")
         guard let status = store.streakSaver, status.enabled else { return base }
-        if status.unlimited { return base + " Yours are unlimited." }
-        return base + (status.freezesLeft > 0 ? " This month's freeze is ready." : " This month's freeze is used.")
+        if status.unlimited { return base + " " + String(localized: "Yours are unlimited.") }
+        return base + " " + (status.freezesLeft > 0 ? String(localized: "This month's freeze is ready.") : String(localized: "This month's freeze is used."))
     }
 
     /// The reminder is a notification: ask iOS first if it has no full yes yet.
@@ -266,7 +266,7 @@ struct SettingsSheet: View {
                 } header: {
                     Text("Open invites")
                 } footer: {
-                    Text(actions.inviteError ?? "Each works for up to 10 people. Cancel one to stop new joins.")
+                    Text(actions.inviteError ?? String(localized: "Each works for up to 10 people. Cancel one to stop new joins."))
                 }
             }
 
@@ -367,13 +367,13 @@ struct SettingsSheet: View {
     private var notificationText: String {
         switch notificationStatus {
         case .provisional:
-            "Quiet: Pssts go to Notification Center without a sound."
+            String(localized: "Quiet: Pssts go to Notification Center without a sound.")
         case .authorized, .ephemeral:
-            "On. Sounds and alert style follow your iPhone's settings, including Focus and silent mode."
+            String(localized: "On. Sounds and alert style follow your iPhone's settings, including Focus and silent mode.")
         case .denied:
-            "Off. Pssts still wait for you in the app."
+            String(localized: "Off. Pssts still wait for you in the app.")
         default:
-            "Off. You chose Not now when you started; turn them on to hear when someone pssts you."
+            String(localized: "Off. You chose Not now when you started; turn them on to hear when someone pssts you.")
         }
     }
 
@@ -393,7 +393,7 @@ struct SettingsSheet: View {
                 try await store.deleteAccount()
                 dismiss()
             } catch {
-                deleteError = "Couldn't delete your account. It's still here. Try again."
+                deleteError = String(localized: "Couldn't delete your account. It's still here. Try again.")
             }
             isDeleting = false
         }

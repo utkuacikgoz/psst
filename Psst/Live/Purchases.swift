@@ -82,7 +82,7 @@ final class Purchases {
                 state = .idle
             }
         } catch {
-            state = .failed("The purchase didn't go through. You haven't been charged.")
+            state = .failed(String(localized: "The purchase didn't go through. You haven't been charged."))
         }
     }
 
@@ -95,7 +95,7 @@ final class Purchases {
         } catch StoreKitError.userCancelled {
             return false  // they closed the Apple Account sign-in: nothing went wrong
         } catch {
-            state = .failed("Couldn't reach the App Store. Try again.")
+            state = .failed(String(localized: "Couldn't reach the App Store. Try again."))
             await refreshEntitlement()
             return false
         }
@@ -145,15 +145,19 @@ final class Personalization {
                                     0x1F4E8C, 0x2E6B3A, 0x0E6E78, 0xA22B3A]
     /// What VoiceOver calls each palette colour.
     static let colourNames: [UInt32: String] = [
-        0x5F61AE: "Indigo", 0xAC3E68: "Rose", 0x2476AA: "Blue", 0x187F69: "Emerald",
-        0xB34F2B: "Rust", 0x8A6500: "Ochre", 0x2B2B38: "Charcoal", 0xC2185B: "Raspberry",
-        0x1F4E8C: "Navy", 0x2E6B3A: "Forest", 0x0E6E78: "Teal", 0xA22B3A: "Crimson",
+        0x5F61AE: String(localized: "Indigo"), 0xAC3E68: String(localized: "Rose"),
+        0x2476AA: String(localized: "Blue"), 0x187F69: String(localized: "Emerald"),
+        0xB34F2B: String(localized: "Rust"), 0x8A6500: String(localized: "Ochre"),
+        0x2B2B38: String(localized: "Charcoal"), 0xC2185B: String(localized: "Raspberry"),
+        0x1F4E8C: String(localized: "Navy"), 0x2E6B3A: String(localized: "Forest"),
+        0x0E6E78: String(localized: "Teal"), 0xA22B3A: String(localized: "Crimson"),
     ]
 
     /// Alternate app icons: display name and asset name (nil is the default).
     static let icons: [(title: String, name: String?, preview: UInt32)] = [
-        ("Purple", nil, 0x713F93), ("Night", "AppIcon-Night", 0x1C1726),
-        ("Mischief", "AppIcon-Cat", 0x713F93), ("Gold", "AppIcon-Gold", 0xB87500), ("Pink", "AppIcon-Pink", 0xAC3E68),
+        (String(localized: "Purple"), nil, 0x713F93), (String(localized: "Night"), "AppIcon-Night", 0x1C1726),
+        (String(localized: "Mischief"), "AppIcon-Cat", 0x713F93), (String(localized: "Gold"), "AppIcon-Gold", 0xB87500),
+        (String(localized: "Pink"), "AppIcon-Pink", 0xAC3E68),
     ]
 
     private(set) var colors: [UUID: UInt32]

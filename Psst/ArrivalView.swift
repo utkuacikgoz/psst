@@ -66,7 +66,7 @@ struct ArrivalView: View {
 
     private var countPrefix: String {
         guard let position = arrival.position, let total = arrival.total else { return "" }
-        return "\(position) of \(total) · "
+        return String(localized: "\(position) of \(total)") + " · "
     }
 
     @AppStorage("psst.hapticsEnabled") private var hapticsEnabled = true
@@ -90,19 +90,19 @@ struct ArrivalView: View {
 
     private var announcement: String {
         switch arrival.kind {
-        case .signal: arrival.word.map { "\(countPrefix)\($0) from \(name)" } ?? "\(countPrefix)Psst from \(name)"
-        case .superPsst: "\(countPrefix)Super Psst from \(name)"
-        case .doodle: "\(countPrefix)\(name) drew you a doodle"
-        case .joined: "\(name) is in. You're connected."
-        case .sameMoment: "Same moment. You and \(name) pssted each other at the same time."
+        case .signal: countPrefix + (arrival.word.map { String(localized: "\($0) from \(name)") } ?? String(localized: "Psst from \(name)"))
+        case .superPsst: countPrefix + String(localized: "Super Psst from \(name)")
+        case .doodle: countPrefix + String(localized: "\(name) drew you a doodle")
+        case .joined: String(localized: "\(name) is in. You're connected.")
+        case .sameMoment: String(localized: "Same moment. You and \(name) pssted each other at the same time.")
         }
     }
 
     private var hint: String {
         switch arrival.kind {
-        case .signal, .superPsst, .doodle: "Sends a Psst back."
-        case .joined: "Sends your first Psst."
-        case .sameMoment: "Closes."
+        case .signal, .superPsst, .doodle: String(localized: "Sends a Psst back.")
+        case .joined: String(localized: "Sends your first Psst.")
+        case .sameMoment: String(localized: "Closes.")
         }
     }
 
@@ -255,7 +255,7 @@ struct ArrivalView: View {
         Rectangle().fill(Color(white: 0.28)).frame(height: 0.5)
     }
 
-    private func optionRow(_ title: String, destructive: Bool, action: @escaping () -> Void) -> some View {
+    private func optionRow(_ title: LocalizedStringKey, destructive: Bool, action: @escaping () -> Void) -> some View {
         Button {
             showingOptions = false
             action()
@@ -347,7 +347,7 @@ struct ArrivalView: View {
                         }
                     } else {
                         Text("IS IN")
-                            .bandTitle("is in", size: nameSize, tracking: Tokens.Band.titleTracking)
+                            .bandTitle(String(localized: "is in"), size: nameSize, tracking: Tokens.Band.titleTracking)
                     }
                 }
                 .opacity(settled ? 1 : 0)
@@ -361,7 +361,7 @@ struct ArrivalView: View {
                     .foregroundStyle(Color.onBandSoft)
                     .padding(.bottom, Tokens.Space.s)
             }
-            Text(arrival.kind == .sameMoment ? "CLOSE" : isPsst ? "PSST BACK" : "PSST \(name.uppercased())")
+            (arrival.kind == .sameMoment ? Text("CLOSE") : isPsst ? Text("PSST BACK") : Text("PSST \(name.uppercased())"))
                 .font(.psst(size: replySize, weight: .black))
                 .tracking(Tokens.Band.labelTracking)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
@@ -387,7 +387,7 @@ struct ArrivalView: View {
     /// (a crossfade with Reduce Motion); the sticker lands on top, slightly tilted.
     private var sameMoment: some View {
         VStack(spacing: 0) {
-            half("You", color: .psstCanvas)
+            half(String(localized: "You"), color: .psstCanvas)
                 .offset(y: settled || reduceMotion ? 0 : -80)
             half(name, color: color ?? .personBand(name))
                 .offset(y: settled || reduceMotion ? 0 : 80)

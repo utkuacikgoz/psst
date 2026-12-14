@@ -11,12 +11,12 @@ enum DoodleStamp: String, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .heart: return "Heart"
-        case .star: return "Star"
-        case .snowflake: return "Snowflake"
-        case .smile: return "Smile"
-        case .flower: return "Flower"
-        case .sparkle: return "Sparkle"
+        case .heart: return String(localized: "Heart")
+        case .star: return String(localized: "Star")
+        case .snowflake: return String(localized: "Snowflake")
+        case .smile: return String(localized: "Smile")
+        case .flower: return String(localized: "Flower")
+        case .sparkle: return String(localized: "Sparkle")
         }
     }
 
@@ -186,9 +186,9 @@ struct DoodleStampRow: View {
     }
 
     private func hint(for stamp: DoodleStamp) -> String {
-        if isLocked(stamp) { return "Comes with Psst+." }
-        if selected == stamp { return "Tap the drawing to place it. Activate again to go back to drawing." }
-        return "Then tap the drawing to place it."
+        if isLocked(stamp) { return String(localized: "Comes with Psst+.") }
+        if selected == stamp { return String(localized: "Tap the drawing to place it. Activate again to go back to drawing.") }
+        return String(localized: "Then tap the drawing to place it.")
     }
 
     private func stampButton(_ stamp: DoodleStamp) -> some View {

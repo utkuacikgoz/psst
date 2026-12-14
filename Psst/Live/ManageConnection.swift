@@ -14,33 +14,33 @@ struct ConnectionAction: Identifiable {
 
     var menuTitle: String {
         switch kind {
-        case .remove: "Remove \(name)"
-        case .block: "Block \(name)"
-        case .report: "Report \(name)"
+        case .remove: String(localized: "Remove \(name)")
+        case .block: String(localized: "Block \(name)")
+        case .report: String(localized: "Report \(name)")
         }
     }
 
     var question: String {
         switch kind {
-        case .remove: "Remove \(name)?"
-        case .block: "Block \(name)?"
-        case .report: "Report \(name)?"
+        case .remove: String(localized: "Remove \(name)?")
+        case .block: String(localized: "Block \(name)?")
+        case .report: String(localized: "Report \(name)?")
         }
     }
 
     var explanation: String {
         switch kind {
-        case .remove: "You both stop seeing each other in Psst. You can connect again later with a new invite."
-        case .block: "\(name) can't send you a Psst or connect with you again, and isn't told. You can unblock in Settings."
-        case .report: "\(name) is blocked and we'll review your report within 24 hours. \(name) isn't told."
+        case .remove: String(localized: "You both stop seeing each other in Psst. You can connect again later with a new invite.")
+        case .block: String(localized: "\(name) can't send you a Psst or connect with you again, and isn't told. You can unblock in Settings.")
+        case .report: String(localized: "\(name) is blocked and we'll review your report within 24 hours. \(name) isn't told.")
         }
     }
 
     var confirmTitle: String {
         switch kind {
-        case .remove: "Remove"
-        case .block: "Block"
-        case .report: "Report and block"
+        case .remove: String(localized: "Remove")
+        case .block: String(localized: "Block")
+        case .report: String(localized: "Report and block")
         }
     }
 
@@ -100,7 +100,7 @@ private struct ManageConnectionModifier: ViewModifier {
             ) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Nothing changed with \(failedName ?? "them"). Try again.")
+                Text("Nothing changed with \(failedName ?? String(localized: "them")). Try again.")
             }
     }
 

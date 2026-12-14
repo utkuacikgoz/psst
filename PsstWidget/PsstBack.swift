@@ -46,16 +46,16 @@ enum PsstBackStatus {
 
         var text: String {
             switch self {
-            case .sent: "SENT ✓"
-            case .paused: "PAUSED"
+            case .sent: String(localized: "SENT ✓")
+            case .paused: String(localized: "PAUSED")
             }
         }
 
         /// What VoiceOver says, as the pill's value (no "check mark").
         var spoken: String {
             switch self {
-            case .sent: "Sent"
-            case .paused: "Paused, try in a minute"
+            case .sent: String(localized: "Sent")
+            case .paused: String(localized: "Paused, try in a minute")
             }
         }
     }
@@ -147,7 +147,7 @@ struct PsstBackPill: View {
 
     var body: some View {
         Button(intent: PsstBackIntent(person: person)) {
-            Text(phase?.text ?? (reply ? "PSST BACK" : "PSST"))
+            Text(phase?.text ?? (reply ? String(localized: "PSST BACK") : String(localized: "PSST")))
                 .font(.custom("InterTight-Black", size: 11))
                 .tracking(0.9)
                 .lineLimit(1)
@@ -159,7 +159,7 @@ struct PsstBackPill: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(reply ? "Psst \(name) back" : "Psst \(name)")
+        .accessibilityLabel(reply ? String(localized: "Psst \(name) back") : String(localized: "Psst \(name)"))
         .accessibilityValue(phase?.spoken ?? "")
         .accessibilityAddTraits(.isButton)
     }

@@ -62,7 +62,7 @@ struct CreatedInvite: Decodable, Equatable {
     /// "Works for up to 10 people", or "Works once" for a single-use code.
     var usesLine: String {
         let uses = maxUses ?? 1
-        return uses > 1 ? "Works for up to \(uses) people" : "Works once"
+        return uses > 1 ? String(localized: "Works for up to \(uses) people") : String(localized: "Works once")
     }
 
     /// A web link, so it works for people who don't have Psst yet: with the app
@@ -90,7 +90,7 @@ struct InviteProgress: Decodable, Equatable {
     /// "3 of 10 joined · 6 days left".
     func summary(now: Date = Date()) -> String {
         let days = max(1, Int((expiresAt.timeIntervalSince(now) / 86_400).rounded(.up)))
-        return "\(uses) of \(maxUses) joined · \(days) \(days == 1 ? "day" : "days") left"
+        return String(localized: "\(uses) of \(maxUses) joined") + " · " + String(localized: "\(days) days left")
     }
 }
 
@@ -305,10 +305,10 @@ struct WidgetTipPerson: Equatable {
     /// The widget's own wording: "pssted you just now", "pssted you 2h ago".
     func line(now: Date = Date()) -> String {
         let elapsed = max(0, now.timeIntervalSince(theirLastPsst))
-        if elapsed < 60 { return "pssted you just now" }
-        if elapsed < 3600 { return "pssted you \(Int(elapsed / 60))m ago" }
-        if elapsed < 24 * 3600 { return "pssted you \(Int(elapsed / 3600))h ago" }
-        return "pssted you \(Int(elapsed / (24 * 3600)))d ago"
+        if elapsed < 60 { return String(localized: "pssted you just now") }
+        if elapsed < 3600 { return String(localized: "pssted you \(Int(elapsed / 60))m ago") }
+        if elapsed < 24 * 3600 { return String(localized: "pssted you \(Int(elapsed / 3600))h ago") }
+        return String(localized: "pssted you \(Int(elapsed / (24 * 3600)))d ago")
     }
 }
 

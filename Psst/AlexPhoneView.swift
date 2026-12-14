@@ -26,7 +26,9 @@ struct AlexPhoneView: View {
                 if let arrival {
                     ArrivalView(arrival: arrival,
                                 onTap: { withAnimation { self.arrival = nil }; tapBack() },
-                                onDone: { withAnimation { self.arrival = nil } })
+                                onDone: { withAnimation { self.arrival = nil } },
+                                // The English name's colour in every language.
+                                color: .personBand("You"))
                 } else {
                     ScrollView {
                         VStack(spacing: 0) {
@@ -35,11 +37,12 @@ struct AlexPhoneView: View {
                                     .font(.psst(.title2, weight: .semibold)).foregroundStyle(.white)
                                     .frame(maxWidth: .infinity, minHeight: 220).padding(Tokens.Space.xl)
                             }
-                            PersonRow(name: "You", status: replyStatusText,
+                            PersonRow(name: String(localized: "You"), status: replyStatusText,
                                       signal: exchange.tapSignal(for: .alex), effect: replyEffect,
-                                      accessibilityHint: "Plays a Psst back in the local demo.",
+                                      accessibilityHint: String(localized: "Plays a Psst back in the local demo."),
                                       action: tapBack,
-                                      minHeight: max(Tokens.personRowMinHeight, proxy.size.height * 0.5))
+                                      minHeight: max(Tokens.personRowMinHeight, proxy.size.height * 0.5),
+                                      color: .personBand("You"))
                             Text("Local demo. Nothing leaves this phone.")
                                 .font(.psst(.footnote)).foregroundStyle(Color.onCanvasSecondary).padding(Tokens.Space.xl)
                         }
@@ -52,21 +55,21 @@ struct AlexPhoneView: View {
     }
     private var replyStatusText: String {
         switch exchange.status(for: .alex) {
-        case .ready(let signal), .received(let signal): "Tap to \(signal.title.lowercased()) back"
-        case .playedLocally(let signal): "\(signal.title) back · demo only"
-        case .shownToOther(let signal): "\(signal.title) back · seen in demo"
-        case .paused: "Paused briefly. Try again shortly."
+        case .ready(let signal), .received(let signal): String(localized: "Tap to \(signal.title.lowercased()) back")
+        case .playedLocally(let signal): String(localized: "\(signal.title) back · demo only")
+        case .shownToOther(let signal): String(localized: "\(signal.title) back · seen in demo")
+        case .paused: String(localized: "Paused briefly. Try again shortly.")
         }
     }
     private func revealIncoming() async {
         guard let latest = exchange.unseenEvents(to: .alex).last else { return }
         exchange.markSeen(by: .alex)
-        arrival = Arrival(id: latest.id, connectionID: nil, senderName: "You")
+        arrival = Arrival(id: latest.id, connectionID: nil, senderName: String(localized: "You"))
     }
     private func tapBack() {
         switch exchange.send(exchange.tapSignal(for: .alex), from: .alex) {
         case .played(let event): replyEffect = EffectTrigger(id: event.id, signal: event.signal)
-        case .paused: AccessibilityNotification.Announcement("Paused for a moment after several taps").post()
+        case .paused: AccessibilityNotification.Announcement(String(localized: "Paused for a moment after several taps")).post()
         case .tooSoon, .alreadyRecorded: break
         }
     }

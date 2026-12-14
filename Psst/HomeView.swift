@@ -21,7 +21,7 @@ struct HomeView: View {
                     VStack(spacing: 0) {
                         PersonRow(name: exchange.partnerName, status: statusText,
                                   signal: .psst, effect: effect,
-                                  accessibilityHint: "Plays a Psst locally. Nothing is sent.",
+                                  accessibilityHint: String(localized: "Plays a Psst locally. Nothing is sent."),
                                   action: tapAlex, minHeight: max(160, proxy.size.height * 0.38))
                         Button { showingInvite = true } label: {
                             Image(systemName: "plus").font(.system(size: Tokens.Band.wordmarkSize, weight: .light))
@@ -67,23 +67,23 @@ struct HomeView: View {
     private var statusText: String {
         switch exchange.status(for: .me) {
         case .ready: ""
-        case .playedLocally(let signal): "\(signal.title) · demo only"
-        case .shownToOther(let signal): "\(signal.title) · seen in demo"
-        case .received(let signal): "\(signal.title) back from Alex"
-        case .paused: "A little breather. Try again shortly."
+        case .playedLocally(let signal): String(localized: "\(signal.title) · demo only")
+        case .shownToOther(let signal): String(localized: "\(signal.title) · seen in demo")
+        case .received(let signal): String(localized: "\(signal.title) back from Alex")
+        case .paused: String(localized: "A little breather. Try again shortly.")
         }
     }
     private func tapAlex() {
         switch exchange.send(.psst, from: .me) {
         case .played(let event): effect = EffectTrigger(id: event.id, signal: event.signal)
-        case .paused: AccessibilityNotification.Announcement("Paused for a moment after several taps").post()
+        case .paused: AccessibilityNotification.Announcement(String(localized: "Paused for a moment after several taps")).post()
         case .tooSoon, .alreadyRecorded: break
         }
     }
     private func showReplyIfAny() {
         guard let reply = exchange.unseenEvents(to: .me).last else { return }
         exchange.markSeen(by: .me)
-        AccessibilityNotification.Announcement("Alex sent \(reply.signal.title) back").post()
+        AccessibilityNotification.Announcement(String(localized: "Alex sent \(reply.signal.title) back")).post()
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 300))
             effect = EffectTrigger(id: reply.id, signal: reply.signal)

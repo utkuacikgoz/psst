@@ -50,15 +50,15 @@ struct FavouriteView: View {
 
     var body: some View {
         if !entry.unlocked {
-            label(big: "psst", small: "Psst+ puts your person here")
+            label(big: "psst", small: String(localized: "Psst+ puts your person here"))
                 .widgetURL(URL(string: "psst://plus"))
         } else if let person = entry.people.first {
             label(big: family == .accessoryCircular ? initials(person.name) : person.name.uppercased(),
-                  small: "Tap to psst", sensitive: true)
+                  small: String(localized: "Tap to psst"), sensitive: true)
                 .widgetURL(WidgetPerson.link(to: person.id))
                 .accessibilityLabel("Send \(person.name) a Psst")
         } else {
-            label(big: "psst", small: "Invite someone to psst")
+            label(big: "psst", small: String(localized: "Invite someone to psst"))
                 .widgetURL(URL(string: "psst://home"))
         }
     }
@@ -289,9 +289,9 @@ struct PeopleView: View {
             polaroidWithPill(doodle).widgetURL(URL(string: "psst://home"))
         } else if !entry.unlocked && family != .systemSmall {
             // 7A: the small widget is free; three people stay Psst+.
-            message("Psst+ puts your people here", url: "psst://plus")
+            message(String(localized: "Psst+ puts your people here"), url: "psst://plus")
         } else if shown.isEmpty {
-            message("Invite someone to psst", url: "psst://home")
+            message(String(localized: "Invite someone to psst"), url: "psst://home")
         } else if family == .systemSmall, let person = shown.first {
             firstPerson(person).widgetURL(url(for: person))
         } else {
@@ -382,7 +382,7 @@ struct PeopleView: View {
                                  inset: EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 6)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Send \(person.name) a Psst")
-        .accessibilityValue(streak >= 3 ? status + ", \(streak) days in a row" : status)
+        .accessibilityValue(streak >= 3 ? status + ", " + String(localized: "\(streak) days in a row") : status)
         // 1A (owner pick, 14 Dec 2026): its own button and VoiceOver element.
         .overlay(alignment: .bottom) {
             pill(person.id, name: person.name, on: person.color, reply: person.lastPsstedYou != nil)
@@ -392,12 +392,12 @@ struct PeopleView: View {
 
     /// "pssted you 2h ago" (their last Psst to you), or "Tap to psst" if they never have.
     private func line(for person: WidgetPerson) -> String {
-        guard let date = person.lastPsstedYou else { return "Tap to psst" }
+        guard let date = person.lastPsstedYou else { return String(localized: "Tap to psst") }
         let elapsed = max(0, entry.date.timeIntervalSince(date))
-        if elapsed < 60 { return "pssted you just now" }
-        if elapsed < 3600 { return "pssted you \(Int(elapsed / 60))m ago" }
-        if elapsed < 24 * 3600 { return "pssted you \(Int(elapsed / 3600))h ago" }
-        return "pssted you \(Int(elapsed / (24 * 3600)))d ago"
+        if elapsed < 60 { return String(localized: "pssted you just now") }
+        if elapsed < 3600 { return String(localized: "pssted you \(Int(elapsed / 60))m ago") }
+        if elapsed < 24 * 3600 { return String(localized: "pssted you \(Int(elapsed / 3600))h ago") }
+        return String(localized: "pssted you \(Int(elapsed / (24 * 3600)))d ago")
     }
 
     /// 1A (owner pick, 14 Dec 2026): PSST BACK under the polaroid pssts whoever drew it.

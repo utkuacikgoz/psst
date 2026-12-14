@@ -68,6 +68,8 @@ struct PsstPlusSheet: View {
                             perk("Unlimited Super Pssts", symbol: "sparkles", tint: Color.inviteGold)
                             perk("Your whisper sound", symbol: "speaker.wave.2.fill", tint: Color(hex: 0x187F69))
                             perk("Three-person and Lock Screen widgets", symbol: "rectangle.grid.1x2.fill", tint: Color(hex: 0x5F61AE))
+                            // 3B (owner pick, 14 Dec 2026): heart and star are free, four more with Psst+.
+                            perk("Four more doodle stamps", symbol: "scribble.variable", tint: Color(hex: 0xAC3E68))
                         }
                         Section {
                             Text("Also: band colours and app icons")

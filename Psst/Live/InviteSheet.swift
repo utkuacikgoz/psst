@@ -21,6 +21,8 @@ struct InviteSheet: View {
     @State private var progress: InviteProgress?
     @State private var isCreating = false
     @State private var createError: String?
+    /// The invite link as a QR, full screen, for someone right beside you (4A, 14 Dec 2026).
+    @State private var showingQR = false
 
     // Psst someone new (5A)
     @State private var psstShare: PsstShare?
@@ -255,6 +257,9 @@ struct InviteSheet: View {
             .background(Color.inviteGold)
 
             if let invite {
+                // 4A (owner pick, 14 Dec 2026): under the code, above Share.
+                InviteQRButton { showingQR = true }
+                    .background(Color.inviteGold)
                 ShareLink(
                     item: invite.link,
                     message: Text(PsstShare.groupMessage(code: invite.code))
@@ -266,6 +271,9 @@ struct InviteSheet: View {
                         .background(Color.surface)
                 }
             }
+        }
+        .fullScreenCover(isPresented: $showingQR) {
+            if let invite { InviteQRView(link: invite.link, name: store.myName) }
         }
     }
 

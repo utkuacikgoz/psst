@@ -58,7 +58,7 @@ struct DoodlePolaroid: View {
 }
 
 /// 1A: hold a band → Doodle for Mia. Draw with one finger in white on their colour,
-/// then SEND DOODLE. Undo takes back the last stroke.
+/// then SEND DOODLE. Undo takes back the last stroke, or the last stamp (2A, 14 Dec 2026).
 struct DoodleSheet: View {
     let title: String
     let sendTitle: String
@@ -82,7 +82,15 @@ struct DoodleSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(Purchases.self) private var purchases
     @State private var strokes: DoodleStrokes = []
+    /// How many strokes each Undo takes back: 1 for a drawn line, all of a stamp's.
+    @State private var undoSteps: [Int] = []
+    /// 2A: the stamp a tap on the pad places; nil while drawing.
+    @State private var selectedStamp: DoodleStamp? = nil
+    /// 3B: a locked stamp opens Psst+; it's selected if they unlock.
+    @State private var plusStamp: DoodleStamp? = nil
+    @State private var showingPlus = false
     @State private var current: [[Double]] = []
     @State private var refused = 0
     @State private var atLimit = false
@@ -104,7 +112,7 @@ struct DoodleSheet: View {
                 Spacer()
                 Text(title).font(.psst(.body, weight: .bold))
                 Spacer()
-                Button("Undo") { if !strokes.isEmpty { strokes.removeLast(); atLimit = false } }
+                Button("Undo") { undo() }
                     .disabled(strokes.isEmpty)
             }
             .font(.psst(.body, weight: .semibold))
@@ -141,18 +149,26 @@ struct DoodleSheet: View {
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0)
-                        .onChanged { value in add(value.location, side: side) }
-                        .onEnded { _ in
-                            if !current.isEmpty, strokes.count < Doodle.maxStrokes { strokes.append(current) }
+                        .onChanged { value in if selectedStamp == nil { add(value.location, side: side) } }
+                        .onEnded { value in
+                            if let stamp = selectedStamp {
+                                // 2A: with a stamp selected, a tap places it there.
+                                if side > 0 { place(stamp, at: CGPoint(x: value.location.x / side, y: value.location.y / side)) }
+                            } else if !current.isEmpty, strokes.count < Doodle.maxStrokes {
+                                strokes.append(current)
+                                undoSteps.append(1)
+                            }
                             current = []
                         }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityLabel("Drawing area")
-                .accessibilityHint("Draw with one finger.")
+                .accessibilityHint(padHint)
                 // VoiceOver passes touches straight through, so the pad can be drawn on.
                 .accessibilityAddTraits(.allowsDirectInteraction)
             }
+
+            stampRow
 
             Button {
                 // Nothing sent (a send to them is still going): keep the drawing open.
@@ -188,6 +204,10 @@ struct DoodleSheet: View {
         .onChange(of: atLimit) { _, new in
             if new { AccessibilityNotification.Announcement(Self.inkLimitLine).post() }
         }
+        .sheet(isPresented: $showingPlus, onDismiss: {
+            if purchases.isUnlocked, let stamp = plusStamp { selectedStamp = stamp }
+            plusStamp = nil
+        }) { PsstPlusSheet() }
         .alert("Discard this doodle?", isPresented: $confirmingDiscard) {
             Button("Keep drawing", role: .cancel) {}
             Button("Discard", role: .destructive) { dismiss() }
@@ -198,6 +218,50 @@ struct DoodleSheet: View {
         .foregroundStyle(Color.onCanvas)
         .background(color.ignoresSafeArea())
         .presentationBackground(color)
+    }
+
+    /// 2A / 3B: six stamps above SEND; four of them with Psst+.
+    private var stampRow: some View {
+        DoodleStampRow(selected: $selectedStamp,
+                       unlocked: purchases.isUnlocked,
+                       color: color,
+                       openPlus: { stamp in
+                           plusStamp = stamp
+                           showingPlus = true
+                       },
+                       placeInCentre: { stamp in
+                           if place(stamp, at: CGPoint(x: 0.5, y: 0.5)) {
+                               let line: String = "\(stamp.name) placed."
+                               AccessibilityNotification.Announcement(line).post()
+                           }
+                       })
+    }
+
+    private var padHint: String {
+        guard let stamp = selectedStamp else { return "Draw with one finger." }
+        return "Tap to place the \(stamp.name.lowercased()) stamp."
+    }
+
+    /// Takes back the last line, or the whole of the last stamp.
+    private func undo() {
+        guard !strokes.isEmpty else { return }
+        let count = min(max(undoSteps.popLast() ?? 1, 1), strokes.count)
+        strokes.removeLast(count)
+        atLimit = false
+    }
+
+    /// 2A: a stamp becomes ordinary strokes, within the same ink limit as drawing.
+    @discardableResult
+    private func place(_ stamp: DoodleStamp, at center: CGPoint) -> Bool {
+        guard stamp.isFree || purchases.isUnlocked else { return false }
+        guard stamp.fits(on: strokes) else {
+            atLimit = true
+            return false
+        }
+        let placed = stamp.strokes(at: center)
+        strokes += placed
+        undoSteps.append(placed.count)
+        return true
     }
 
     /// Keeps points at least ~1% apart, within the limits, rounded to 3 decimals.

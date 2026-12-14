@@ -141,10 +141,14 @@ struct Entry: TimelineEntry {
     let unlocked: Bool
     /// The newest doodle sent to you that you haven't answered (free, 4A).
     var doodle: WidgetDoodle? = nil
+    /// 1A (14 Dec 2026): what each person's PSST BACK pill reads right after a tap.
+    var back: [UUID: PsstBackStatus.Phase] = [:]
 }
 
 /// Mirrors LatestDoodle in the app, with the sender's colour looked up.
 struct WidgetDoodle: Hashable {
+    /// Who drew it, so PSST BACK under the polaroid can psst them (1A, 14 Dec 2026).
+    let connectionId: UUID
     let senderName: String
     let color: UInt32
     let strokes: [[[Double]]]
@@ -158,13 +162,34 @@ struct Provider: TimelineProvider {
         (Bundle.main.object(forInfoDictionaryKey: "PSSTAppGroup") as? String).flatMap(UserDefaults.init(suiteName:))
     }
 
-    private struct StoredDoodle: Decodable {
+    private struct StoredDoodle: Codable {
         let connectionId: UUID
         let senderName: String
         let doodle: [[[Double]]]
     }
 
-    private func read(doodle fetched: PsstSender.FetchedDoodle?? = nil, state: PsstSender.WidgetState? = nil) -> Entry {
+    /// The doodle the widget last showed (1A, 14 Dec 2026). Pssting its sender back
+    /// answers it, so the server stops sending it; it stays up while the pill says
+    /// "SENT ✓", then goes.
+    private static let shownDoodleKey = "psst.widget.back.shownDoodle"
+
+    private func shownDoodle() -> StoredDoodle? {
+        defaults?.data(forKey: Self.shownDoodleKey).flatMap { try? JSONDecoder().decode(StoredDoodle.self, from: $0) }
+    }
+
+    private func remember(_ doodle: WidgetDoodle?) {
+        if let doodle,
+           let data = try? JSONEncoder().encode(StoredDoodle(connectionId: doodle.connectionId,
+                                                             senderName: doodle.senderName, doodle: doodle.strokes)) {
+            defaults?.set(data, forKey: Self.shownDoodleKey)
+        } else {
+            defaults?.removeObject(forKey: Self.shownDoodleKey)
+        }
+    }
+
+    /// `held`: a doodle to show if there's none now (see shownDoodleKey).
+    private func read(doodle fetched: PsstSender.FetchedDoodle?? = nil, state: PsstSender.WidgetState? = nil,
+                      holding held: StoredDoodle? = nil) -> Entry {
         let saved = defaults?.data(forKey: "psst.widget.people")
             .flatMap { try? JSONDecoder().decode([WidgetPerson].self, from: $0) } ?? []
         let everyone = defaults?.data(forKey: "psst.widget.everyone")
@@ -180,8 +205,10 @@ struct Provider: TimelineProvider {
         case .some(.none): nil
         case .none: stored.map { ($0.connectionId, $0.senderName, $0.doodle) }
         }
-        let doodle = source.map { id, name, strokes in
-            WidgetDoodle(senderName: name, color: everyone.first { $0.id == id }?.color ?? 0x713F93, strokes: strokes)
+        let shown: (UUID, String, [[[Double]]])? = source ?? held.map { ($0.connectionId, $0.senderName, $0.doodle) }
+        let doodle = shown.map { id, name, strokes in
+            WidgetDoodle(connectionId: id, senderName: name,
+                         color: everyone.first { $0.id == id }?.color ?? 0x713F93, strokes: strokes)
         }
         return Entry(people: people, unlocked: defaults?.bool(forKey: "psst.widget.unlocked") ?? false, doodle: doodle)
     }
@@ -213,15 +240,32 @@ struct Provider: TimelineProvider {
             } else {
                 do { fetched = .some(try await PsstSender.latestDoodle()) } catch { fetched = nil }
             }
-            // One entry every 5 minutes until the next check, so "pssted you 2h ago" keeps up.
-            let entry = read(doodle: fetched, state: state)
             let now = Date()
-            let entries = stride(from: 0, to: 30, by: 5).map { minutes -> Entry in
+            // 1A: "SENT ✓" or "PAUSED" on a pill right after a tap, for a moment.
+            let back = PsstBackStatus.claim(now: now)
+            let entry = read(doodle: fetched, state: state)
+            // The doodle just pssted back stays up while its pill says "SENT ✓".
+            let held: (entry: Entry, until: Date)?
+            if entry.doodle == nil, let last = shownDoodle(),
+               let status = back[last.connectionId], status.phase == .sent {
+                held = (read(doodle: fetched, state: state, holding: last), status.until)
+            } else {
+                held = nil
+            }
+            if held == nil { remember(entry.doodle) }
+            // One entry every 5 minutes until the next check, so "pssted you 2h ago" keeps up,
+            // and one as each pill's moment ends.
+            let end = now.addingTimeInterval(30 * 60)
+            let steps = stride(from: 0, to: 30, by: 5).map { now.addingTimeInterval(Double($0) * 60) }
+            let dates = Set(steps + back.values.map(\.until).filter { $0 < end }).sorted()
+            let entries = dates.map { date -> Entry in
                 var later = entry
-                later.date = now.addingTimeInterval(Double(minutes) * 60)
+                if let held, held.until > date { later = held.entry }
+                later.date = date
+                later.back = back.filter { $0.value.until > date }.mapValues(\.phase)
                 return later
             }
-            completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60))))
+            completion(Timeline(entries: entries, policy: .after(end)))
         }
     }
 }
@@ -242,7 +286,7 @@ struct PeopleView: View {
     var body: some View {
         if let doodle = entry.doodle, family == .systemSmall || family == .systemMedium {
             // 3B: a doodle someone drew for you, as a polaroid, until you psst them back.
-            polaroid(doodle).widgetURL(URL(string: "psst://home"))
+            polaroidWithPill(doodle).widgetURL(URL(string: "psst://home"))
         } else if !entry.unlocked && family != .systemSmall {
             // 7A: the small widget is free; three people stay Psst+.
             message("Psst+ puts your people here", url: "psst://plus")
@@ -253,7 +297,13 @@ struct PeopleView: View {
         } else {
             VStack(spacing: 0) {
                 ForEach(shown, id: \.self) { person in
+                    // 1A (14 Dec 2026): the pill sits beside the link, not inside it.
                     Link(destination: url(for: person)) { band(person) }
+                        .overlay(alignment: .trailing) {
+                            pill(person.id, name: person.name, on: person.color, width: Self.bandPillWidth, height: 26,
+                                 reply: person.lastPsstedYou != nil)
+                                .padding(.trailing, 14)
+                        }
                 }
             }
             .padding(.vertical, tinted ? 3 : 0)
@@ -264,6 +314,16 @@ struct PeopleView: View {
         WidgetPerson.link(to: person.id)
     }
 
+    /// 1A (owner pick, 14 Dec 2026): PSST BACK, on `color` (its text in full colour).
+    private func pill(_ id: UUID, name: String, on color: UInt32, width: CGFloat = 110, height: CGFloat = 30,
+                      reply: Bool = true) -> some View {
+        PsstBackPill(person: id, name: name, color: Color(hex: color), phase: entry.back[id], width: width, height: height,
+                     reply: reply)
+    }
+
+    /// The medium widget's pill, at the trailing end of each band.
+    private static let bandPillWidth: CGFloat = 96
+
     private func band(_ person: WidgetPerson) -> some View {
         Text(person.name.uppercased())
             .font(.custom("InterTight-Black", size: family == .systemSmall ? 30 : 24))
@@ -273,7 +333,9 @@ struct PeopleView: View {
             .privacySensitive()
             .foregroundStyle(.white)
             .widgetAccentable()
-            .padding(.horizontal, 12)
+            // Centred in the room the PSST BACK pill leaves (1A, 14 Dec 2026).
+            .padding(.leading, 12)
+            .padding(.trailing, 14 + Self.bandPillWidth + 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .modifier(BandBackground(color: Color(hex: person.color), cornerRadius: 12,
                                      inset: EdgeInsets(top: 3, leading: 6, bottom: 3, trailing: 6)))
@@ -300,8 +362,11 @@ struct PeopleView: View {
         .foregroundStyle(.white)
         .widgetAccentable()
         .padding(.horizontal, 12)
+        // Room for the PSST BACK pill below (1A, 14 Dec 2026).
+        .padding(.bottom, 36)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottomLeading) {
+        // 1A (14 Dec 2026): top left, clear of the PSST BACK pill.
+        .overlay(alignment: .topLeading) {
             if streak >= 3 {
                 HStack(spacing: 3) {
                     Image(systemName: "flame.fill")
@@ -318,6 +383,11 @@ struct PeopleView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Send \(person.name) a Psst")
         .accessibilityValue(streak >= 3 ? status + ", \(streak) days in a row" : status)
+        // 1A (owner pick, 14 Dec 2026): its own button and VoiceOver element.
+        .overlay(alignment: .bottom) {
+            pill(person.id, name: person.name, on: person.color, reply: person.lastPsstedYou != nil)
+                .padding(.bottom, 12)
+        }
     }
 
     /// "pssted you 2h ago" (their last Psst to you), or "Tap to psst" if they never have.
@@ -328,6 +398,19 @@ struct PeopleView: View {
         if elapsed < 3600 { return "pssted you \(Int(elapsed / 60))m ago" }
         if elapsed < 24 * 3600 { return "pssted you \(Int(elapsed / 3600))h ago" }
         return "pssted you \(Int(elapsed / (24 * 3600)))d ago"
+    }
+
+    /// 1A (owner pick, 14 Dec 2026): PSST BACK under the polaroid pssts whoever drew it.
+    /// The pill's text is the widget's own colour, the one it sits on.
+    private func polaroidWithPill(_ doodle: WidgetDoodle) -> some View {
+        VStack(spacing: 6) {
+            polaroid(doodle)
+                .padding(.horizontal, 14)
+                .padding(.top, 12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            pill(doodle.connectionId, name: doodle.senderName, on: 0x713F93, height: 26)
+                .padding(.bottom, 8)
+        }
     }
 
     @ViewBuilder private func polaroid(_ doodle: WidgetDoodle) -> some View {
@@ -363,8 +446,6 @@ struct PeopleView: View {
                 .widgetAccentable()
         }
         .rotationEffect(.degrees(-4))
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("A doodle from \(doodle.senderName). Opens Psst.")
     }
@@ -386,8 +467,6 @@ struct PeopleView: View {
         .padding(EdgeInsets(top: 8, leading: 8, bottom: 6, trailing: 8))
         .background(Color(hex: 0xFBF6EA), in: RoundedRectangle(cornerRadius: 10))
         .rotationEffect(.degrees(-4))
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("A doodle from \(doodle.senderName). Opens Psst.")
     }

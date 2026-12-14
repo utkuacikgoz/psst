@@ -14,7 +14,7 @@ import sys
 
 DESIGN = re.compile(
     r"^(Psst/(ArrivalView|HomeView|AlexPhoneView|PersonRow|SignalGlyph|DesignTokens|InviteUnavailableSheet)\.swift"
-    r"|Psst/Live/(LiveHomeView|OnboardingViews|InviteSheet|SettingsSheet|PsstPlusSheet|FeatureViews|ManageConnection)\.swift"
+    r"|Psst/Live/(LiveHomeView|OnboardingViews|InviteSheet|SettingsSheet|PsstPlusSheet|FeatureViews|ManageConnection|DoodleViews|DoodleStamps|InviteQRView|GrowthViews)\.swift"
     r"|Psst/Assets\.xcassets/|Psst/Fonts/|Psst/LaunchScreen\.storyboard"
     r"|PsstWidget/.*\.swift|site/.*\.(html|css)|brand/)"
 )

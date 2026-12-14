@@ -4,8 +4,8 @@
 // every verification failed with VERIFICATION_FAILURE (status=1). Same checks as
 // Apple's library: the x5c chain up to one of Apple's roots, Apple's marker
 // extensions on the leaf and intermediate, validity dates, then the ES256 signature.
-import * as x509 from "npm:@peculiar/x509@1.12.3";
-import { compactVerify, decodeProtectedHeader, importPKCS8, SignJWT } from "npm:jose@5.9.6";
+import * as x509 from "npm:@peculiar/x509@1.14.3";
+import { compactVerify, decodeProtectedHeader, importPKCS8, SignJWT } from "npm:jose@5.10.0";
 
 export type AppleEnvironment = "Production" | "Sandbox";
 

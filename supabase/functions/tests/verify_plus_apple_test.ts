@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import * as x509 from "npm:@peculiar/x509@1.12.3";
-import { CompactSign, decodeProtectedHeader } from "npm:jose@5.9.6";
+import * as x509 from "npm:@peculiar/x509@1.14.3";
+import { CompactSign, decodeProtectedHeader } from "npm:jose@5.10.0";
 import { fetchSignedTransaction, INTERMEDIATE_OID, LEAF_OID, verifySignedTransaction } from "../verify-plus/apple.ts";
 
 // A stand-in for Apple's chain (root → WWDR intermediate → App Store leaf), with

@@ -44,8 +44,8 @@ final class FeatureScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["Ada"].waitForExistence(timeout: 15))
         Thread.sleep(forTimeInterval: 3)
         shot("features-02-home")
-        app.buttons["Invite someone"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Share my invite"].waitForExistence(timeout: 5))
+        app.buttons["home.invite"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["invite.share"].waitForExistence(timeout: 5))
         shot("features-03-invite")
         app.buttons["Close"].tap()
         app.buttons["Emre"].press(forDuration: 1)
@@ -84,11 +84,11 @@ final class FeatureScreenshotTests: XCTestCase {
             let expected: XCUIElement
             switch screen {
             case "intro": expected = app.buttons["Got it"]
-            case "invite": expected = app.buttons["Share my invite"]
+            case "invite": expected = app.buttons["invite.share"]
             case "activity": expected = app.staticTexts["Most sent to"]
             case "super": expected = app.buttons["Send Super Psst"]
             case "settings": expected = app.buttons["Your Psst activity"]
-            case "code": expected = app.textFields["Invite code"]
+            case "code": expected = app.textFields["invite.code"]
             default: expected = app.buttons["Ada"]
             }
             if screen == "activity" {

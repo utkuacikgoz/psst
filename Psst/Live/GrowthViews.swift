@@ -107,7 +107,7 @@ struct WhatsNewSheet: View {
         .presentationBackground(Color.surface)
     }
 
-    private func item(_ title: String, _ detail: String) -> some View {
+    private func item(_ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
             Text(title)
                 .font(.psst(.headline, weight: .bold))
@@ -195,7 +195,7 @@ struct StreakSaverSheet: View {
                 onDone()
             } else {
                 failed = true
-                AccessibilityNotification.Announcement("Couldn't turn it on. Try again.").post()
+                AccessibilityNotification.Announcement(String(localized: "Couldn't turn it on. Try again.")).post()
             }
             saving = false
         }
@@ -221,7 +221,7 @@ struct ShareWeekCard: View {
             Text("\(total)")
                 .font(.psst(size: 96, weight: .black))
                 .tracking(-3)
-            Text(verbatim: total == 1 ? "Psst" : "Pssts")
+            (total == 1 ? Text("Psst") : Text("Pssts"))
                 .font(.psst(size: 20, weight: .bold))
             if let initial {
                 Text("MY #1")
@@ -231,7 +231,7 @@ struct ShareWeekCard: View {
                 Text(verbatim: initial)
                     .font(.psst(size: 56, weight: .black))
                 if let streakDays {
-                    Text(verbatim: streakDays == 1 ? "🔥 1 day" : "🔥 \(streakDays) days")
+                    Text("🔥 \(streakDays) days")
                         .font(.psst(size: 18, weight: .bold))
                 }
             }

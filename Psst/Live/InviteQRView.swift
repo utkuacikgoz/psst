@@ -25,7 +25,8 @@ enum InviteQR {
     /// "Point your camera here to psst with Kim"; without a name, no "with".
     static func scanLine(name: String?) -> String {
         let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return trimmed.isEmpty ? "Point your camera here to psst" : "Point your camera here to psst with \(trimmed)"
+        return trimmed.isEmpty ? String(localized: "Point your camera here to psst")
+            : String(localized: "Point your camera here to psst with \(trimmed)")
     }
 }
 

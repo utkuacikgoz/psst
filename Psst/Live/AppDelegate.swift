@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        let sendBack = UNNotificationAction(identifier: Self.sendBackAction, title: "Psst back", options: [])
+        let sendBack = UNNotificationAction(identifier: Self.sendBackAction, title: String(localized: "Psst back"), options: [])
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.signalCategory, actions: [sendBack], intentIdentifiers: [])
         ])
@@ -147,8 +147,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     /// A failed background reply must not look sent.
     private static func postSendBackFailure(to name: String, signal: Signal) async {
         let content = UNMutableNotificationContent()
-        content.title = "Didn't make it"
-        content.body = "Couldn't send your \(signal.title) to \(name). Open Psst to try again."
+        content.title = String(localized: "Didn't make it")
+        content.body = String(localized: "Couldn't send your \(signal.title) to \(name). Open Psst to try again.")
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         try? await UNUserNotificationCenter.current().add(request)
     }

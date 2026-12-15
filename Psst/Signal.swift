@@ -12,9 +12,9 @@ enum Signal: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .psst: "Psst"
-        case .superPsst: "Super Psst"
-        case .doodle: "Doodle"
+        case .psst: String(localized: "Psst")
+        case .superPsst: String(localized: "Super Psst")
+        case .doodle: String(localized: "Doodle")
         }
     }
     var meaning: String { "Thinking of you" }

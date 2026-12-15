@@ -55,7 +55,7 @@ struct PsstPlusSheet: View {
                             } label: {
                                 LabeledContent("App icon", value: Personalization.icons.first {
                                     $0.name == UIApplication.shared.alternateIconName
-                                }?.title ?? "Purple")
+                                }?.title ?? String(localized: "Purple"))
                             }
                             Text("Band colours: hold someone's band → Colour…")
                                 .font(.subheadline)
@@ -89,6 +89,7 @@ struct PsstPlusSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .accessibilityIdentifier("plus.done")
                 }
             }
         }
@@ -97,7 +98,7 @@ struct PsstPlusSheet: View {
         .offerCodeRedemption(isPresented: $redeeming) { _ in }
     }
 
-    private func perk(_ title: String, symbol: String, tint: Color) -> some View {
+    private func perk(_ title: LocalizedStringKey, symbol: String, tint: Color) -> some View {
         Label {
             Text(title)
         } icon: {
@@ -126,6 +127,7 @@ struct PsstPlusSheet: View {
                 }
                 .listRowBackground(Color.psstCanvas)
                 .disabled(purchases.state == .purchasing)
+                .accessibilityIdentifier("plus.unlock")
             } else if purchases.loadFailed {
                 Button("Couldn't reach the App Store. Try again.") { Task { await purchases.load() } }
             } else {
@@ -140,7 +142,8 @@ struct PsstPlusSheet: View {
                 Task {
                     // A failure already shows the App Store's reason below.
                     if await purchases.restore() {
-                        restoreMessage = purchases.isUnlocked ? "Psst+ restored." : "No Psst+ purchase found for this Apple Account."
+                        restoreMessage = purchases.isUnlocked ? String(localized: "Psst+ restored.")
+                            : String(localized: "No Psst+ purchase found for this Apple Account.")
                     }
                     restoring = false
                 }
@@ -197,7 +200,7 @@ private struct IconSection: View {
                     UIApplication.shared.setAlternateIconName(icon.name) { error in
                         Task { @MainActor in
                             if error == nil { current = UIApplication.shared.alternateIconName }
-                            else { changeError = "Couldn't change the icon. Try again." }
+                            else { changeError = String(localized: "Couldn't change the icon. Try again.") }
                             isChanging = false
                         }
                     }
@@ -232,8 +235,9 @@ private struct IconSection: View {
 private struct SoundSection: View {
     static let choiceKey = "psst.plus.sound"
     static let sounds: [(title: String, file: String)] = [
-        ("Whisper", "psst.wav"), ("Soft", "psst-soft.wav"), ("Quick", "psst-quick.wav"),
-        ("Double", "psst-double.wav"), ("Low", "psst-low.wav"), ("Long", "psst-long.wav"),
+        (String(localized: "Whisper"), "psst.wav"), (String(localized: "Soft"), "psst-soft.wav"),
+        (String(localized: "Quick"), "psst-quick.wav"), (String(localized: "Double"), "psst-double.wav"),
+        (String(localized: "Low"), "psst-low.wav"), (String(localized: "Long"), "psst-long.wav"),
     ]
 
     @Environment(LiveStore.self) private var store
@@ -255,6 +259,7 @@ private struct SoundSection: View {
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Play \(sound.title)")
+                    .accessibilityIdentifier("sound.play.\(sound.file)")
                     Button {
                         choose(sound.file)
                     } label: {
@@ -384,7 +389,7 @@ private struct WordHero: View {
             }
             .font(.caption2.weight(.semibold))
             .foregroundStyle(Color.black.opacity(0.5))
-            Text(store.myName ?? "You").font(.subheadline.weight(.bold))
+            Text(store.myName ?? String(localized: "You")).font(.subheadline.weight(.bold))
             Text(verbatim: chosen).font(.subheadline)
         }
         .foregroundStyle(Color.black)
@@ -393,7 +398,7 @@ private struct WordHero: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.white.opacity(0.95), in: RoundedRectangle(cornerRadius: 13))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("What your people see: \(store.myName ?? "You"), \(chosen)")
+        .accessibilityLabel("What your people see: \(store.myName ?? String(localized: "You")), \(chosen)")
     }
 
     private func choose(_ word: String) {
@@ -437,7 +442,7 @@ struct ColourSheet: View {
                                 .aspectRatio(1, contentMode: .fit)
                                 .overlay(Circle().stroke(Color.ink, lineWidth: selected ? 3 : 0).padding(-5))
                         }
-                        .accessibilityLabel(Personalization.colourNames[hex] ?? "Colour")
+                        .accessibilityLabel(Personalization.colourNames[hex] ?? String(localized: "Colour"))
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
@@ -449,6 +454,7 @@ struct ColourSheet: View {
                 Text("Only your phone shows this.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("colour.note")
             }
             .padding(Tokens.sheetInset)
             .navigationTitle("\(connection.otherName)'s colour")

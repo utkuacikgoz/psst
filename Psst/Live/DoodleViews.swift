@@ -75,7 +75,7 @@ struct DoodleSheet: View {
 
     /// For one of your people.
     init(connection: ConnectionSummary, color: Color, store: LiveStore) {
-        self.init(title: "To \(connection.otherName)", sendTitle: "SEND DOODLE", color: color) { strokes in
+        self.init(title: String(localized: "To \(connection.otherName)"), sendTitle: String(localized: "SEND DOODLE"), color: color) { strokes in
             store.sendDoodle(connection, strokes: strokes) != nil
         }
     }
@@ -102,7 +102,7 @@ struct DoodleSheet: View {
     private var hasDrawing: Bool { !strokes.isEmpty || !current.isEmpty }
 
     /// Said at the ink limit, on screen and to VoiceOver (8A).
-    static let inkLimitLine = "That's all the ink. Send it, or undo a line."
+    static let inkLimitLine = String(localized: "That's all the ink. Send it, or undo a line.")
 
     var body: some View {
         VStack(spacing: Tokens.Space.m) {
@@ -231,15 +231,15 @@ struct DoodleSheet: View {
                        },
                        placeInCentre: { stamp in
                            if place(stamp, at: CGPoint(x: 0.5, y: 0.5)) {
-                               let line: String = "\(stamp.name) placed."
+                               let line: String = String(localized: "\(stamp.name) placed.")
                                AccessibilityNotification.Announcement(line).post()
                            }
                        })
     }
 
     private var padHint: String {
-        guard let stamp = selectedStamp else { return "Draw with one finger." }
-        return "Tap to place the \(stamp.name.lowercased()) stamp."
+        guard let stamp = selectedStamp else { return String(localized: "Draw with one finger.") }
+        return String(localized: "Tap to place the \(stamp.name.lowercased()) stamp.")
     }
 
     /// Takes back the last line, or the whole of the last stamp.

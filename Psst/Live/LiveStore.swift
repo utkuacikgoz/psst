@@ -329,6 +329,11 @@ final class LiveStore {
     nonisolated static var currentBuild: Int { Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") ?? 0 }
     nonisolated static var currentVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
 
+    /// Under a Psst that waited for them to join: "Sent yesterday, before you had Psst".
+    nonisolated static func heldNote(doodle: Bool, when: String) -> String {
+        doodle ? String(localized: "Drawn \(when), before you had Psst") : String(localized: "Sent \(when), before you had Psst")
+    }
+
     /// Compares this build with the server's requirements, and reports the version
     /// once per launch. If the server can't be reached, nothing changes: an
     /// unreachable check never locks anyone out.
@@ -560,7 +565,7 @@ final class LiveStore {
                     doodle: s.doodle,
                     position: many ? index + 1 : nil, total: many ? senders.count : nil,
                     note: heldPsstConnections.remove(s.connectionId) == nil ? nil
-                        : "\(s.signal == .doodle ? "Drawn" : "Sent") \(PersonRow.lowercasedStart(ExchangeTime.label(s.createdAt, now: now()))), before you had Psst",
+                        : Self.heldNote(doodle: s.signal == .doodle, when: PersonRow.lowercasedStart(ExchangeTime.label(s.createdAt, now: now()))),
                     word: PsstWord.shown(s.word))
         }
         // "Seen" is reported when each sender's moment is actually on screen, not
@@ -944,11 +949,11 @@ final class LiveStore {
             let name = connections.first { $0.id == connectionID }?.otherName
             sendStates[connectionID] = nil
             connections.removeAll { $0.id == connectionID }
-            notice = name.map { "\($0) isn't here any more." } ?? "That person isn't here any more."
+            notice = name.map { String(localized: "\($0) isn't here any more.") } ?? String(localized: "That person isn't here any more.")
         } catch APIError.server(_, "super_daily_limit") {
             noteReachable()
             sendStates[connectionID] = nil
-            notice = "Today's Super Psst is used. Tap the cat on a band to see when it resets."
+            notice = String(localized: "Today's Super Psst is used. Tap the cat on a band to see when it resets.")
         } catch APIError.server(_, "invalid_doodle") {
             // The same strokes would fail again; never offer a retry that can't work.
             doodleStrokes[eventID] = nil

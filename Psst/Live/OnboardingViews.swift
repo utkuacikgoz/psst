@@ -98,7 +98,8 @@ struct NameStepView: View {
     /// 4A (owner pick, 20 Oct 2026): agreeing to the Terms before Psst starts
     /// (doodles are content people send each other; App Review guideline 1.2).
     private var termsLine: some View {
-        var terms = AttributedString("Terms")
+        // The sentence is three pieces around the linked word; each language translates all three.
+        var terms = AttributedString(localized: "Terms", comment: "The linked word in: By continuing you agree to the Terms. No bullying, no nasty doodles.")
         terms.link = AppConfig.termsURL
         terms.underlineStyle = .single
         return (Text("By continuing you agree to the ") + Text(terms) + Text(". No bullying, no nasty doodles."))
@@ -118,9 +119,9 @@ struct NameStepView: View {
             do {
                 try await store.createProfile(name: trimmed)
             } catch APIError.offline {
-                error = "You're offline. Try again once you're back online."
+                error = String(localized: "You're offline. Try again once you're back online.")
             } catch {
-                self.error = "Couldn't save your name. Try again."
+                self.error = String(localized: "Couldn't save your name. Try again.")
             }
             isSaving = false
         }
@@ -194,7 +195,7 @@ struct NameEditSheet: View {
         guard !trimmed.isEmpty, !isSaving else { return }
         guard !unchanged else { dismiss(); return }
         guard trimmed.count <= 40 else {
-            error = "Names can be 1 to 40 characters."
+            error = String(localized: "Names can be 1 to 40 characters.")
             return
         }
         isSaving = true
@@ -204,9 +205,9 @@ struct NameEditSheet: View {
                 try await store.rename(to: trimmed)
                 dismiss()
             } catch APIError.offline {
-                error = "You're offline. Try again once you're back online."
+                error = String(localized: "You're offline. Try again once you're back online.")
             } catch {
-                self.error = "Couldn't save your name. Try again."
+                self.error = String(localized: "Couldn't save your name. Try again.")
             }
             isSaving = false
         }
@@ -248,8 +249,8 @@ struct NameBand: View {
                 }
 
             HStack(spacing: 2) {
-                Text(trimmed.isEmpty ? "NAME" : name.uppercased())
-                    .bandTitle(trimmed.isEmpty ? "NAME" : name, size: titleSize, tracking: Tokens.Band.titleTracking)
+                (trimmed.isEmpty ? Text("NAME") : Text(verbatim: name.uppercased()))
+                    .bandTitle(trimmed.isEmpty ? String(localized: "NAME") : name, size: titleSize, tracking: Tokens.Band.titleTracking)
                     // 16A: the NAME placeholder at 95% white passes 4.5:1 on every band colour.
                     .foregroundStyle(trimmed.isEmpty ? Color.placeholderOnBand : Color.onCanvas)
                     .multilineTextAlignment(.center)
@@ -362,7 +363,7 @@ struct NotificationStepView: View {
 
 /// Full-width white band button on the canvas.
 struct PrimaryButton: View {
-    let title: String
+    let title: LocalizedStringKey
     var isBusy = false
     var isEnabled = true
     let action: () -> Void

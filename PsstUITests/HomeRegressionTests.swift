@@ -13,11 +13,11 @@ final class HomeRegressionTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-PsstUITestLive", "store"]
         app.launch()
-        _ = app.buttons["Psst from Mia"].waitForExistence(timeout: 10)
-        _ = app.buttons["Psst from Mia"].waitForNonExistence(timeout: 12)
+        _ = app.buttons["arrival.Mia"].waitForExistence(timeout: 10)
+        _ = app.buttons["arrival.Mia"].waitForNonExistence(timeout: 12)
 
         XCTAssertTrue(app.buttons["Mia"].waitForExistence(timeout: 8), "Home built no bands")
-        XCTAssertTrue(app.buttons["Invite someone"].firstMatch.exists, "Home built no + band")
+        XCTAssertTrue(app.buttons["home.invite"].firstMatch.exists, "Home built no + band")
         shot("home")
     }
 

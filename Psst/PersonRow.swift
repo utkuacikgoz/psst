@@ -74,7 +74,7 @@ struct PersonRow: View {
                     // open it, just "Sent 1m ago"; no second "sent" in the corner.
                     TimelineView(.periodic(from: .now, by: 60)) { context in
                         HStack(spacing: Tokens.Space.xs) {
-                            Text("\(exchangeFromMe ? "Sent" : "Received") \(Self.lowercasedStart(ExchangeTime.label(exchangeDate, now: context.date)))")
+                            Self.exchangeLine(fromMe: exchangeFromMe, label: ExchangeTime.label(exchangeDate, now: context.date))
                             if exchangeFromMe && cornerMark == "seen" {
                                 Text("· seen")
                                 Image(systemName: "checkmark")
@@ -150,7 +150,7 @@ struct PersonRow: View {
                 // Only when there's no exchange line to carry it.
                 if let cornerMark, exchangeDate == nil {
                     HStack(spacing: Tokens.Space.xs) {
-                        Text(cornerMark)
+                        Text(Self.cornerText(cornerMark))
                         if cornerMark == "seen" { Image(systemName: "checkmark") }
                     }
                     .font(.psst(.footnote, weight: .bold))
@@ -168,9 +168,7 @@ struct PersonRow: View {
         .sensoryFeedback(trigger: sendFailed) { old, new in hapticsEnabled && new && !old ? SendHaptics.failed : nil }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
-        .accessibilityValue([status, cornerMark.map { "Psst \($0)" } ?? "",
-                             streakDays >= 3 ? "\(streakDays)-day streak" : "",
-                             exchangeDate.map { "\(exchangeFromMe == true ? "Sent" : "Received") \($0.formatted(date: .complete, time: .shortened))" } ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityValue(spokenValue)
         .accessibilityHint(accessibilityHint)
         .accessibilityAddTraits(.isButton)
     }
@@ -178,9 +176,47 @@ struct PersonRow: View {
 
 extension PersonRow {
     /// "Just now" → "just now", "Yesterday" → "yesterday", so it reads after "Sent".
-    /// Times ("14:05") and dates ("Oct 3") stay as they are.
+    /// Times ("14:05") and dates ("Oct 3") stay as they are. Each language has its own
+    /// mid-sentence form (some keep the capital, where the time comes first).
     static func lowercasedStart(_ label: String) -> String {
-        label == "Just now" || label == "Yesterday" ? label.lowercased() : label
+        if label == String(localized: "Just now") { return String(localized: "just now", comment: "\"Just now\" inside a sentence: Sent just now") }
+        if label == String(localized: "Yesterday") { return String(localized: "yesterday", comment: "\"Yesterday\" inside a sentence: Sent yesterday") }
+        return label
+    }
+
+    /// "Sent 1m ago" / "Received yesterday" under the name (owner pick, 12 Oct).
+    static func exchangeLine(fromMe: Bool, label: String) -> Text {
+        let when = lowercasedStart(label)
+        return fromMe ? Text("Sent \(when)") : Text("Received \(when)")
+    }
+
+    /// The corner word. `cornerMark` itself stays "seen" / "sent", which the band compares.
+    static func cornerText(_ mark: String) -> String {
+        switch mark {
+        case "seen": return String(localized: "seen")
+        case "sent": return String(localized: "sent")
+        default: return mark
+        }
+    }
+
+    /// What VoiceOver hears after the name: the status, the corner word, the streak and the last exchange.
+    private var spokenValue: String {
+        var parts: [String] = [status]
+        if let cornerMark {
+            if cornerMark == "seen" {
+                parts.append(String(localized: "Psst seen"))
+            } else if cornerMark == "sent" {
+                parts.append(String(localized: "Psst sent"))
+            } else {
+                parts.append("Psst \(cornerMark)")
+            }
+        }
+        if streakDays >= 3 { parts.append(String(localized: "\(streakDays)-day streak")) }
+        if let exchangeDate {
+            let when = exchangeDate.formatted(date: .complete, time: .shortened)
+            parts.append(exchangeFromMe == true ? String(localized: "Sent \(when)") : String(localized: "Received \(when)"))
+        }
+        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }
 

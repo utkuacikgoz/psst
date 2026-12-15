@@ -758,11 +758,11 @@ struct LiveHomeView: View {
             case .sending:
                 continue
             case .sent(_, let signal):
-                message = "\(signal.title) sent to \(name)"
+                message = String(localized: "\(signal.title) sent to \(name)")
             case .failed(_, _, .rateLimited):
-                message = "Paused for \(name), so nobody gets flooded"
+                message = String(localized: "Paused for \(name), so nobody gets flooded")
             case .failed:
-                message = "Didn't make it to \(name)"
+                message = String(localized: "Didn't make it to \(name)")
             }
             AccessibilityNotification.Announcement(message).post()
         }
@@ -799,24 +799,25 @@ struct LiveHomeView: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Invite someone")
+        .accessibilityIdentifier("home.invite")
     }
 
     @ViewBuilder private var notices: some View {
         if store.isExistingUser && store.featureIntroSeen && !store.superHintSeen && !store.connections.isEmpty {
-            NoticeView(symbol: "sparkles", text: "Tap the cat on a band for Super Psst", actionTitle: "Got it") { store.dismissSuperHint() }
+            NoticeView(symbol: "sparkles", text: String(localized: "Tap the cat on a band for Super Psst"), actionTitle: String(localized: "Got it")) { store.dismissSuperHint() }
         }
         if store.connectionsLoadFailed && !store.connections.isEmpty {
-            NoticeView(symbol: "arrow.clockwise", text: "Couldn't refresh your people", actionTitle: "Try again") {
+            NoticeView(symbol: "arrow.clockwise", text: String(localized: "Couldn't refresh your people"), actionTitle: String(localized: "Try again")) {
                 Task { await store.refresh() }
             }
         }
         if store.isOffline {
-            NoticeView(symbol: "wifi.slash", text: "Offline · taps won't get through")
+            NoticeView(symbol: "wifi.slash", text: String(localized: "Offline · taps won't get through"))
         }
         if notificationsOff {
             NoticeView(symbol: "bell.slash",
-                       text: "Notifications off",
-                       actionTitle: "Turn on") {
+                       text: String(localized: "Notifications off"),
+                       actionTitle: String(localized: "Turn on")) {
                 if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                     UIApplication.shared.open(url)
                 }
@@ -824,24 +825,24 @@ struct LiveHomeView: View {
         }
         // Soft update (owner pick, 13 Oct 2026): once per new version.
         if store.updateAvailable != nil {
-            NoticeView(symbol: "sparkles", text: "A new Psst is ready", actionTitle: "Update",
+            NoticeView(symbol: "sparkles", text: String(localized: "A new Psst is ready"), actionTitle: String(localized: "Update"),
                        action: { openURL(LiveStore.appStoreURL) },
                        onDismiss: { withAnimation { store.dismissUpdate() } })
         }
         if let notice = store.notice {
-            NoticeView(symbol: "info.circle", text: notice, actionTitle: "OK") { store.notice = nil }
+            NoticeView(symbol: "info.circle", text: notice, actionTitle: String(localized: "OK")) { store.notice = nil }
         }
         // 9A (owner pick, 20 Oct 2026): a doodle the server turned down never vanishes silently.
         if let id = store.failedDoodle, let person = store.connections.first(where: { $0.id == id }) {
-            NoticeView(symbol: "scribble", text: "Couldn't send that drawing to \(person.otherName). Draw another?",
-                       actionTitle: "Draw",
+            NoticeView(symbol: "scribble", text: String(localized: "Couldn't send that drawing to \(person.otherName). Draw another?"),
+                       actionTitle: String(localized: "Draw"),
                        action: {
                            store.failedDoodle = nil
                            doodlePerson = person
                        },
                        onDismiss: { store.failedDoodle = nil })
                 .onAppear {
-                    AccessibilityNotification.Announcement("Couldn't send that drawing to \(person.otherName).").post()
+                    AccessibilityNotification.Announcement(String(localized: "Couldn't send that drawing to \(person.otherName).")).post()
                 }
         }
     }
@@ -882,7 +883,7 @@ struct LiveHomeView: View {
             VStack(spacing: Tokens.Space.m) {
                 MischiefCat().frame(width: 52, height: 44)
                 Text("PSST SOMEONE NEW")
-                    .bandTitle("Psst someone new", size: firstInviteTitleSize, tracking: Tokens.Band.titleTracking)
+                    .bandTitle(String(localized: "Psst someone new"), size: firstInviteTitleSize, tracking: Tokens.Band.titleTracking)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Your Psst is the invite.")
                     .font(.psst(.subheadline, weight: .medium))
@@ -986,6 +987,7 @@ struct LiveHomeView: View {
                 } label: {
                     Label("Colour…", systemImage: "paintpalette")
                 }
+                .accessibilityIdentifier("band.colour")
             }
             .accessibilityAction(named: "Super Psst") { superPerson = connection }
             .accessibilityAction(named: "Doodle") { doodlePerson = connection }
@@ -1044,10 +1046,10 @@ struct LiveHomeView: View {
         switch status {
         // Yo classic: a band shows a line only when something happened.
         case .ready, .seen, .sentEarlier, .received: ""
-        case .sending: "Sending…"
-        case .sent: "Sent"
-        case .notSent: "Didn't make it · tap to try again"
-        case .paused(_, let until): "Try again in \(countdown(until.timeIntervalSince(now)))"
+        case .sending: String(localized: "Sending…")
+        case .sent: String(localized: "Sent")
+        case .notSent: String(localized: "Didn't make it · tap to try again")
+        case .paused(_, let until): String(localized: "Try again in \(countdown(until.timeIntervalSince(now)))")
         }
     }
 
@@ -1075,10 +1077,10 @@ struct LiveHomeView: View {
 
     static func hint(for status: LiveRowStatus, connection: ConnectionSummary) -> String {
         switch status {
-        case .notSent(let signal): "Retries \(signal.title)."
-        case .paused: "Paused after several taps, so nobody gets flooded."
-        case .sending: "Sending."
-        default: "Sends a Psst. Actions: Super Psst, Doodle."
+        case .notSent(let signal): String(localized: "Retries \(signal.title).")
+        case .paused: String(localized: "Paused after several taps, so nobody gets flooded.")
+        case .sending: String(localized: "Sending.")
+        default: String(localized: "Sends a Psst. Actions: Super Psst, Doodle.")
         }
     }
 }

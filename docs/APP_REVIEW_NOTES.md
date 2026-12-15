@@ -310,6 +310,44 @@ Privacy policy: https://psstapp.fun/privacy · Terms: https://psstapp.fun/terms 
 
 **App Privacy:** doodles are covered by the existing **User Content → Other User Content** (linked, not tracking, App Functionality); the privacy manifest now lists it too. The device's time zone is now saved on the account (streak days and the recap's Sunday 6 PM). Apple has no time-zone category and it is far coarser than "Coarse Location", so the safe declaration is **Other Data → App Functionality, linked to the user, not used for tracking**. Weekly recap and Psst links collect nothing else new: the recap is computed from Pssts already stored, and a Psst link stores only the same invite row as an invite code.
 
+## 1.0.11 (build 51)
+
+1.0.10 (build 49) is live on the App Store and is the baseline for rule 3. Visible changes are owner picks from the 1.0.11 pages (1A 2A 3B 4A 5A, details 1A–5A, languages 1A–8A, 14–15 Dec 2026); see DESIGN.md. Submit with the Release to App Store workflow, which makes fresh Psst Team codes for `{REVIEW_CODE}` and `{BACKUP_CODE}` (never printed). Store listings are unchanged.
+
+**What's New in This Version:**
+
+```
+• Psst back right from your widget: one tap, no opening the app
+• Doodle stamps: hearts, stars and more, ready to drop into a doodle
+• Invite in person: show a QR code and they scan it with their camera
+• Psst now speaks Turkish, Spanish, German, Japanese and Portuguese
+```
+
+**Notes for the reviewer:**
+
+```
+Psst lets two people who have both agreed to connect send each other a one-tap "Psst". There is no login: an anonymous account is created when you enter a name.
+
+What's new in 1.0.11:
+- Home Screen widgets have a PSST BACK button (an App Intent button): it sends a Psst to that person without opening the app. On a locked phone iOS asks for Face ID first. Tapping elsewhere on the widget opens Psst as before.
+- The doodle pad has six stamps above SEND. Heart and star are free; the other four are part of Psst+ (non-consumable "psstplus.unlock", unchanged) and show a lock that opens the Psst+ screen.
+- The invite screen has "Show QR code": a full-screen QR of the same invite link (psstapp.fun/invite/...), for inviting someone in person. The screen brightens while it's shown.
+- The app is now localized in Turkish, Spanish (Latin America), German, Japanese and Portuguese (Brazil). Push notifications sent by our server are still in English.
+
+To try it with a real person (our team):
+1. Open the app, enter any name, and choose whether to allow notifications.
+2. On home, tap "I have a code" and enter:  {REVIEW_CODE}
+   (backup code:  {BACKUP_CODE})
+3. Tap Connect. A band for "Psst Team" appears on home.
+4. Tap the band to send a Psst. We'll psst you back within a few minutes during review hours. To try PSST BACK, add the Psst widget to the Home Screen after we've pssted you.
+
+Safety: hold any band (or Settings → People) to Remove, Block or Report. Reporting also blocks. On a doodle, ••• offers Hide doodle, Block and Report. Reports are reviewed within 24 hours; a report keeps a copy of the reported doodle for 90 days so it can be reviewed after the block. Settings → Delete account removes the account and its data immediately (reports stay, without the account, until their 90 days are up).
+
+Psst+ (in-app purchase "psstplus.unlock", non-consumable, unchanged): home → "Psst+" → Unlock, or "Redeem a code". Pssting, replies, invites, doodles, two stamps, the streak saver and the small widget are free.
+
+Privacy policy: https://psstapp.fun/privacy · Terms: https://psstapp.fun/terms · Support: https://psstapp.fun/support
+```
+
 ## 1.0.10 (build 49)
 
 1.0.9 (build 48) is live on the App Store and is the baseline for rule 3. The only visible change is the "Rate Psst on the App Store" row in Settings (owner pick 1A, 28 Nov 2026); the rating prompt's timing changed behind the scenes (DESIGN.md, Rating). Submit with the Release to App Store workflow, which makes fresh Psst Team codes for `{REVIEW_CODE}` and `{BACKUP_CODE}` (never printed). Store listings are unchanged.

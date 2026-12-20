@@ -6,7 +6,8 @@ from docs/ASO.md, one section per language, adding store pages that don't exist
 yet. MODE=promo only sets the promotional text, on the live version and any
 version in review, and needs no VERSION or BUILD.
 Reads What's New and the reviewer notes from that version's section in
-docs/APP_REVIEW_NOTES.md ("## 1.0.7 (...)"), then: creates the App Store version
+docs/APP_REVIEW_NOTES.md ("## 1.0.7 (...)"), plus any per-language What's New
+("**What's New in This Version (tr):**"), then: creates the App Store version
 if needed, attaches the build, fills What's New in every localization and the
 review notes, replaces the App Store screenshots with brand/appstore (unless
 SCREENSHOTS=keep), and with MODE=submit sends it for review. Prints what it does,
@@ -106,6 +107,22 @@ def section(version: str) -> tuple[str, str, dict[str, str]]:
     store = {key: found_text for key, title in (("description", "Description:"), ("promotionalText", "Promotional text:"))
              if (found_text := block(title, required=False))}
     return block("What's New in This Version:"), block("Notes for the reviewer:"), store
+
+
+def localized_whats_new(version: str) -> dict[str, str]:
+    """Optional What's New per language in the version's section:
+    "**What's New in This Version (tr):**" followed by a fenced block. Languages
+    without one get the main What's New."""
+    text = open(NOTES, encoding="utf-8").read()
+    match = re.search(rf"^## {re.escape(version)} \(.*?(?=^## |\Z)", text, re.M | re.S)
+    if not match:
+        return {}
+    found = {m.group(1): m.group(2).strip() for m in re.finditer(
+        r"\*\*What's New in This Version \(([a-z]{2}(?:-[A-Z]{2})?)\):\*\*\s*```\n(.*?)\n```", match.group(0), re.S)}
+    for locale, value in found.items():
+        if len(value) > 4000:
+            sys.exit(f"What's New ({locale}) is {len(value)} characters; the limit is 4,000.")
+    return found
 
 
 def listings() -> dict[str, dict[str, str]]:
@@ -262,6 +279,7 @@ def main():
     version, build_number = os.environ["VERSION"].strip(), os.environ["BUILD"].strip()
     submit = mode == "submit"
     whats_new, notes, store_text = section(version)
+    whats_new_by_locale = localized_whats_new(version)
     # A version section's own description / promotional text win over docs/ASO.md's (main language).
     overrides = store_text
     if len(whats_new) > 4000 or len(notes) > 4000 or len(overrides.get("description", "")) > 4000:
@@ -301,9 +319,11 @@ def main():
 
     localizations = call("GET", f"/appStoreVersions/{vid}/appStoreVersionLocalizations")["data"]
     for localization in localizations:
+        locale = localization["attributes"].get("locale")
         call("PATCH", f"/appStoreVersionLocalizations/{localization['id']}", {"data": {
-            "type": "appStoreVersionLocalizations", "id": localization["id"], "attributes": {"whatsNew": whats_new}}})
-        print(f"What's New set ({localization['attributes'].get('locale')}).")
+            "type": "appStoreVersionLocalizations", "id": localization["id"],
+            "attributes": {"whatsNew": whats_new_by_locale.get(locale, whats_new)}}})
+        print(f"What's New set ({locale}{', translated' if locale in whats_new_by_locale else ''}).")
 
     primary = call("GET", f"/apps/{app}")["data"]["attributes"].get("primaryLocale")
     for locale, fields in stores.items():
@@ -311,7 +331,7 @@ def main():
         if locale == primary:
             text.update(overrides)
         if text:
-            loc = version_localization(vid, locale, localizations, whats_new)
+            loc = version_localization(vid, locale, localizations, whats_new_by_locale.get(locale, whats_new))
             call("PATCH", f"/appStoreVersionLocalizations/{loc['id']}", {"data": {
                 "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": text}})
             print(f"Set {' and '.join(sorted(text))} ({locale}).")

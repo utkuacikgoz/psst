@@ -4457,6 +4457,40 @@
         }
       }
     },
+    "Enjoying Psst? Rate it on the App Store" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Psst'i sevdin mi? App Store'da puanla"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Te gusta Psst? Califícala en el App Store"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefällt dir Psst? Bewerte es im App Store"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Psstを気に入ったら、App Storeで評価してね"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curtindo o Psst? Avalie na App Store"
+          }
+        }
+      }
+    },
     "drew you something ✎" : {
       "localizations" : {
         "tr" : {

@@ -1008,6 +1008,21 @@ struct WeeklyRecapView: View {
                     }
                     .padding(.bottom, Tokens.Space.l)
                     content
+                    // 3A (owner pick, 20 Dec 2026): after a busy week (5+ Pssts), a quiet
+                    // text link to the App Store review page. Never a pop-up.
+                    if let recap, recap.total >= 5 {
+                        Link(destination: AppConfig.reviewURL) {
+                            Text("Enjoying Psst? Rate it on the App Store")
+                                .font(.psst(.footnote, weight: .semibold))
+                                .underline()
+                                .frame(minHeight: Tokens.minTouch)
+                                .padding(.horizontal, Tokens.Space.l)
+                        }
+                        .foregroundStyle(Color.onCanvas)
+                        .padding(.vertical, Tokens.Space.s)
+                        .accessibilityHint("Opens the App Store")
+                        .accessibilityIdentifier("recap.rate")
+                    }
                 }
                 .multilineTextAlignment(.center)
             }

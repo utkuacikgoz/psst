@@ -3,15 +3,17 @@
 
 A real anonymous account on the chosen backend accepts your invite code, then:
 - 30 seconds after connecting, it sends you one Psst (to show a notification
-  and "Psst back");
+  and "Psst back"), or with OPENER=doodle a heart doodle (for the widget's
+  polaroid and its PSST BACK button, e.g. the App Store preview video);
 - whenever you psst it, it marks your Psst seen and pssts back: the first time
   after 15 seconds (an ordinary arrival), later times after 4 seconds (inside
   the 10-second window, so both phones show SAME MOMENT once a minute at most).
 When the time is up it deletes its account, so its band disappears.
 Needs SUPABASE_PROJECT_REF, SUPABASE_ANON_KEY, INVITE_CODE; optional
-FRIEND_NAME and MINUTES.
+FRIEND_NAME, MINUTES and OPENER (psst or doodle).
 """
 import json
+import math
 import os
 import sys
 import time
@@ -25,6 +27,7 @@ ANON = os.environ["SUPABASE_ANON_KEY"]
 CODE = os.environ["INVITE_CODE"].strip().upper()
 NAME = os.environ.get("FRIEND_NAME") or "Zoe"
 MINUTES = int(os.environ.get("MINUTES") or 10)
+OPENER = (os.environ.get("OPENER") or "psst").strip().lower()
 
 
 def call(path, body, token=None):
@@ -50,6 +53,23 @@ def send(token, connection):
     print(f"  sent a Psst: {status} {body}", flush=True)
 
 
+def heart() -> list[list[list[float]]]:
+    """One stroke: a heart in the doodle's 0-1 square, like a finger drew it."""
+    points = []
+    for i in range(121):
+        t = 2 * math.pi * i / 120
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        points.append([round(0.5 + x / 40, 4), round(0.47 - y / 40, 4)])
+    return [points]
+
+
+def send_doodle(token, connection):
+    status, body = call("/functions/v1/send-signal", {"event_id": str(uuid.uuid4()), "connection_id": connection,
+                                                      "effect_id": "doodle", "doodle": heart()}, token)
+    print(f"  sent a doodle: {status} {body}", flush=True)
+
+
 status, body = call("/auth/v1/signup", {"data": {}})
 if status != 200:
     sys.exit(f"Sign-up failed ({status}): {body}")
@@ -68,7 +88,7 @@ try:
     while time.time() < deadline:
         if opener_at and time.time() >= opener_at:
             print("Opening Psst:", flush=True)
-            send(token, connection)
+            (send_doodle if OPENER == "doodle" else send)(token, connection)
             opener_at = None
         status, unseen = rpc(token, "list_unseen")
         mine = [s for s in unseen or [] if s["connection_id"] == connection] if status == 200 else []

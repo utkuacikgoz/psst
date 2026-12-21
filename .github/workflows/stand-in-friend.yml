@@ -15,6 +15,11 @@ on:
       minutes:
         description: How long it stays (max 30)
         default: "10"
+      opener:
+        description: What it sends first
+        type: choice
+        options: [psst, doodle]
+        default: psst
       target:
         type: choice
         options: [production, development]
@@ -54,6 +59,7 @@ jobs:
           INVITE_CODE: ${{ inputs.code }}
           FRIEND_NAME: ${{ inputs.name }}
           MINUTES: ${{ inputs.minutes }}
+          OPENER: ${{ inputs.opener }}
         run: |
           [ "$MINUTES" -le 30 ] 2>/dev/null || MINUTES=30
           SUPABASE_ANON_KEY=$(supabase projects api-keys --project-ref "$SUPABASE_PROJECT_REF" -o json | python3 -c "

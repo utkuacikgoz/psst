@@ -1,6 +1,8 @@
 """Custom product pages (owner go, 19 Oct 2026): one App Store page per landing page
-on psstapp.fun, each opening on the screenshot that matches it. Same seven approved
+on psstapp.fun, each opening on the screenshot that matches it. The approved
 screenshots (brand/appstore), reordered; the landing pages link to them with ?ppid=.
+Store round 4A (owner, 20 Dec 2026): Doodle widget and Couples widget open on the PSST BACK
+widget frame (1); Long distance and Remember Yo keep their order without it.
 
 Idempotent: finds each page by name, (re)fills its screenshots and promotional text.
 MODE=draft stops there; MODE=submit sends the pages to App Review. Prints each page's
@@ -13,13 +15,13 @@ import release as R
 
 # Screenshot numbers (brand/appstore/<n>-*.png) in the order each page shows them.
 PAGES = {
-    "Doodle widget": ([2, 4, 1, 3, 5, 6, 7],
+    "Doodle widget": ([1, 3, 5, 2, 4, 6, 7, 8],
                       "Draw something with one finger and it lands on their Home Screen as a little polaroid. Free, just for your people."),
-    "Long distance": ([1, 3, 5, 2, 4, 6, 7],
+    "Long distance": ([2, 4, 6, 3, 5, 7, 8],
                       "Close, from far away: one tap says thinking of you, doodles land on their Home Screen, streaks keep you close."),
-    "Couples widget": ([2, 3, 5, 1, 4, 6, 7],
+    "Couples widget": ([1, 3, 4, 6, 2, 5, 7, 8],
                        "A widget for the two of you: their doodles on your Home Screen and a one-tap Psst from the Lock Screen."),
-    "Remember Yo": ([1, 6, 3, 2, 4, 5, 7],
+    "Remember Yo": ([2, 7, 4, 3, 5, 6, 8],
                     "One tap that says thinking of you, just for the people you invite. With Psst+, your word can even be yo."),
 }
 

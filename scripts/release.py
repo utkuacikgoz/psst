@@ -9,7 +9,8 @@ Reads What's New and the reviewer notes from that version's section in
 docs/APP_REVIEW_NOTES.md ("## 1.0.7 (...)"), plus any per-language What's New
 ("**What's New in This Version (tr):**"), then: creates the App Store version
 if needed, attaches the build, fills What's New in every localization and the
-review notes, replaces the App Store screenshots with brand/appstore (unless
+review notes, replaces the App Store screenshots with brand/appstore and each
+brand/appstore/<locale>/ folder's own set (unless
 SCREENSHOTS=keep), and with MODE=submit sends it for review. Prints what it does,
 never keys. Reads ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 and BUNDLE_ID.
 If the reviewer notes hold {REVIEW_CODE} / {BACKUP_CODE}, fresh codes are made in
@@ -209,14 +210,21 @@ def set_names_and_subtitles(app: str, store: dict[str, dict[str, str]]):
         print(f"Name and subtitle set ({locale}).")
 
 
-def screenshot_files() -> dict[str, list[str]]:
-    """brand/appstore's "<n>-<name>-<w>x<h>.png" files by display type, in their numbered order."""
+def screenshot_files(folder: str = SHOTS) -> dict[str, list[str]]:
+    """A folder's "<n>-<name>-<w>x<h>.png" files by display type, in their numbered order.
+    brand/appstore holds the main language's set; brand/appstore/<locale>/ another language's."""
     found: dict[str, list[str]] = {}
-    for name in sorted(os.listdir(SHOTS), key=lambda n: (int(n.split("-")[0]) if n.split("-")[0].isdigit() else 99, n)):
+    for name in sorted(os.listdir(folder), key=lambda n: (int(n.split("-")[0]) if n.split("-")[0].isdigit() else 99, n)):
         match = re.match(r"\d+-.+-(\d+x\d+)\.png$", name)
         if match and match.group(1) in DISPLAY:
-            found.setdefault(DISPLAY[match.group(1)], []).append(os.path.join(SHOTS, name))
+            found.setdefault(DISPLAY[match.group(1)], []).append(os.path.join(folder, name))
     return found
+
+
+def localized_screenshot_folders() -> dict[str, str]:
+    """brand/appstore/<locale>/ folders (e.g. "tr", "pt-BR"), each a language's own set."""
+    return {name: os.path.join(SHOTS, name) for name in sorted(os.listdir(SHOTS))
+            if re.fullmatch(r"[a-z]{2}(?:-[A-Z]{2})?", name) and os.path.isdir(os.path.join(SHOTS, name))}
 
 
 def replace_screenshots(localization: str, display: str, files: list[str], wait=time.sleep,
@@ -340,8 +348,14 @@ def main():
     if os.environ.get("SCREENSHOTS", "upload") != "keep":
         for display, files in screenshot_files().items():
             replace_screenshots(main_loc["id"], display, files)
+        own = localized_screenshot_folders()
+        for locale, folder in own.items():
+            loc = version_localization(vid, locale, localizations, whats_new_by_locale.get(locale, whats_new))
+            for display, files in screenshot_files(folder).items():
+                replace_screenshots(loc["id"], display, files)
+            print(f"Screenshots set ({locale}).")
         for other in localizations:
-            if other["id"] != main_loc["id"] and call(
+            if other["id"] != main_loc["id"] and other["attributes"].get("locale") not in own and call(
                     "GET", f"/appStoreVersionLocalizations/{other['id']}/appScreenshotSets")["data"]:
                 print(f"Note: {other['attributes'].get('locale')} has its own screenshots and keeps them.")
 

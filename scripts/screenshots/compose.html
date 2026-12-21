@@ -1,0 +1,100 @@
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&display=block">
+<style>@font-face{font-family:IT;src:url(../../Psst/Fonts/InterTight-Black.ttf)}body{margin:0}</style></head><body>
+<script>
+const rgb=a=>`rgb(${a[0]},${a[1]},${a[2]})`;
+async function compose(cfg){
+  await document.fonts.load('100px IT');
+  try{await document.fonts.load('900 100px "Noto Sans JP"','会いたい落書き');}catch(e){}
+  const im=new Image();im.src=cfg.src;await im.decode();
+  const W=im.width,H=im.height,s=W/1320;
+  const src=document.createElement('canvas');src.width=W;src.height=H;const sx=src.getContext('2d',{willReadFrequently:true});sx.drawImage(im,0,0);
+  let D=sx.getImageData(0,0,W,H);const d=D.data;
+  const bg=[d[(5*W+5)*4],d[(5*W+5)*4+1],d[(5*W+5)*4+2]];
+  const diff=(i,c)=>Math.abs(d[i]-c[0])+Math.abs(d[i+1]-c[1])+Math.abs(d[i+2]-c[2]);
+  const rowHas=(y)=>{for(let X=0;X<W;X+=2)if(diff((y*W+X)*4,bg)>40)return true;return false};
+  let artTop=Math.round((cfg.keepFrom||700)*s);while(!rowHas(artTop))artTop++;
+  const newbg=cfg.bg||bg;
+  // optional recolour of the background (multiplicative, keeps shadows)
+  if(cfg.bg){
+    const mark=new Uint8Array(W*H);const q=[];
+    const push=(x,y)=>{const k=y*W+x;if(mark[k])return;if(diff(k*4,bg)>80)return;mark[k]=1;q.push(k)};
+    for(let x=0;x<W;x++){push(x,0);push(x,H-1)}for(let y=0;y<H;y++){push(0,y);push(W-1,y)}
+    while(q.length){const k=q.pop();const x=k%W,y=(k-x)/W;if(x>0)push(x-1,y);if(x<W-1)push(x+1,y);if(y>0)push(x,y-1);if(y<H-1)push(x,y+1)}
+    const near=new Uint8Array(W*H);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;if(mark[k])continue;let n=false;for(let dy=-2;dy<=2&&!n;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W&&yy<H&&mark[yy*W+xx]){n=true;break}}if(n)near[k]=1}
+    for(let k=0;k<W*H;k++){const i=k*4;
+      if(mark[k]){for(let c=0;c<3;c++)d[i+c]=Math.min(255,newbg[c]*d[i+c]/bg[c]);}
+      else if(near[k]){const t=Math.max(0,1-diff(i,bg)/260);for(let c=0;c<3;c++)d[i+c]=Math.max(0,Math.min(255,d[i+c]+t*(newbg[c]-bg[c])));}}
+    sx.putImageData(D,0,0);
+  }
+  const out=document.createElement('canvas');out.width=W;out.height=H;const x=out.getContext('2d');
+  x.drawImage(src,0,0);
+  const fam=cfg.lang==='ja'?'IT, "Noto Sans JP"':'IT, "Noto Sans JP"';
+  const fg=rgb(cfg.fg),L=88*s,maxW=1144*s;
+  const setF=(px,ls)=>{x.font=`900 ${px}px ${fam}`;x.letterSpacing=(ls*px)+'px'};
+  const tw=(t,px,ls)=>{setF(px,ls);return x.measureText(t).width};
+  // headline: lines with [span]
+  const lines=cfg.head.split('|');const plain=l=>l.replace(/[\[\]]/g,'');
+  let F=172*s;const HL=cfg.lang==='ja'?-0.005:-0.045;while(Math.max(...lines.map(l=>tw(plain(l),F,HL)))>maxW)F-=2;
+  const pitch=F*0.96;let base=Math.round(346*s);
+  // clear caption area (keep wordmark unless redrawn)
+  x.fillStyle=rgb(newbg);x.fillRect(0,cfg.redrawMark?60*s:190*s,W,artTop-(cfg.redrawMark?60*s:190*s));
+  if(cfg.redrawMark){setF(82*s,-0.045);x.fillStyle=fg;x.fillText('psst',L-2*s,143*s)}
+  let ul=null;
+  lines.forEach((l,i)=>{const y=base+i*pitch;setF(F,HL);x.fillStyle=fg;x.fillText(plain(l),L,y);if(cfg.lang==='ja'){x.strokeStyle=fg;x.lineWidth=F*0.012;x.lineJoin='round';x.strokeText(plain(l),L,y)}
+    const m=l.match(/^(.*)\[(.*)\](.*)$/);if(m){const a=tw(m[1],F,HL),b=tw(m[1]+m[2],F,HL);ul={x0:L+a,x1:L+b-F*0.02,y:y+33*s}}});
+  if(ul){x.save();x.translate((ul.x0+ul.x1)/2,ul.y+11*s);x.rotate(-0.012);x.fillStyle=rgb(cfg.line);const w=ul.x1-ul.x0+6*s,h=22*s;x.beginPath();x.roundRect(-w/2,-h/2,w,h,h/2);x.fill();x.restore()}
+  // sub (bigger), wrapped
+  const SF=63*s*1.4,SL=cfg.lang==='ja'?0:-0.026;setF(SF,SL);
+  const sep=cfg.lang==='ja'?'':' ';const subLines=[];
+  const wrap=(text,balance)=>{const words=cfg.lang==='ja'?[...text]:text.split(' ');const out=[];let cur='';for(const w of words){const t=cur?cur+sep+w:w;if(tw(t,SF,SL)>maxW&&cur){out.push(cur);cur=w}else cur=t}out.push(cur);
+    if(balance&&out.length===2){let best=null;for(let k=1;k<words.length;k++){const a=words.slice(0,k).join(sep),b=words.slice(k).join(sep);const m=Math.max(tw(a,SF,SL),tw(b,SF,SL));if(m<=maxW&&(!best||m<best[0]))best=[m,a,b]}if(best){out[0]=best[1];out[1]=best[2]}}return out};
+  const segs=cfg.sub.split('|');for(const g of segs)subLines.push(...wrap(g,segs.length===1));
+  let sb=(ul?ul.y+22*s:base+(lines.length-1)*pitch+30*s)+42*s+SF*0.79;
+  subLines.forEach((l,i)=>{setF(SF,SL);x.fillStyle=fg;x.fillText(l,L,sb+i*SF*1.1);if(cfg.lang==='ja'){x.strokeStyle=fg;x.lineWidth=SF*0.012;x.lineJoin='round';x.strokeText(l,L,sb+i*SF*1.1)}
+    if(cfg.tag&&i===subLines.length-1){const w=tw(l,SF,SL);setF(SF*0.75,SL);x.fillStyle='rgba(255,255,255,.62)';x.fillText(cfg.tag,L+w+18*s,sb+i*SF*1.1)}});
+  let capBottom=sb+(subLines.length-1)*SF*1.1+SF*0.22;
+  // chips (frame 7)
+  if(cfg.chips){
+    const CF=72*s,CL=-0.04,ph=150*s,padL=110*s,padR=48*s,gap=26*s,rowGap=24*s;
+    const pills=cfg.chips.map(t=>({t,w:tw(t,CF,CL)+padL+padR}));
+    const rows=[];let r=[],rw=0;for(const p of pills){if(r.length&&(rw+gap+p.w>1150*s||r.length>=2)){rows.push(r);r=[];rw=0}r.push(p);rw+=(r.length>1?gap:0)+p.w}rows.push(r);
+    // keep the original pairing: [0,1],[2],[3],[4,5] when it fits
+    let y=capBottom+170*s;const rot=[-2,1.5,-1.2,1.2,-1.6,2];let n=0;
+    for(const row of rows){const total=row.reduce((a,p)=>a+p.w,0)+gap*(row.length-1);let xx=(W-total)/2;
+      for(const p of row){x.save();x.translate(xx+p.w/2,y+ph/2);x.rotate(rot[n++%6]*Math.PI/180);
+        x.shadowColor='rgba(40,10,60,.28)';x.shadowBlur=24*s;x.shadowOffsetY=10*s;x.fillStyle='#fff';x.beginPath();x.roundRect(-p.w/2,-ph/2,p.w,ph,ph/2);x.fill();x.shadowColor='transparent';
+        x.fillStyle='rgb(255,217,102)';x.beginPath();x.arc(-p.w/2+58*s,-4*s,13*s,0,7);x.fill();
+        setF(CF,CL);x.fillStyle='rgb(113,63,147)';x.textBaseline='middle';x.fillText(p.t,-p.w/2+padL-14*s,-2*s);x.textBaseline='alphabetic';x.restore();xx+=p.w+gap}
+      y+=ph+rowGap}
+    capBottom=y;
+  }
+  // art: shift down if the caption needs room
+  const need=capBottom+(cfg.chips?60:100)*s;const dy=Math.max(0,Math.ceil(need-artTop));
+  if(dy>0||cfg.bg){x.fillStyle=rgb(newbg);x.fillRect(0,artTop,W,H-artTop);x.drawImage(src,0,artTop,W,H-artTop,0,artTop+dy,W,H-artTop);}
+  // widget overlay (new frame)
+  if(cfg.widget){
+    // find the purple tile in the art
+    let a=W,b=0,t=H,bt=0;const P=[113,63,147];
+    for(let y=artTop;y<artTop+900*s;y+=2)for(let X=0;X<W/2+100*s;X+=2){const i=(y*W+X)*4;if(Math.abs(d[i]-P[0])+Math.abs(d[i+1]-P[1])+Math.abs(d[i+2]-P[2])<24){a=Math.min(a,X);b=Math.max(b,X);t=Math.min(t,y);bt=Math.max(bt,y)}}
+    t+=dy;bt+=dy;const tw2=b-a,th=bt-t;
+    x.save();x.fillStyle='rgb(113,63,147)';x.beginPath();x.roundRect(a-2*s,t-2*s,tw2+4*s,th+4*s,48*s);x.fill();
+    // polaroid
+    const pw=tw2*0.6,phh=pw*1.12,cx=a+tw2/2,cy=t+th*0.40;
+    x.translate(cx,cy);x.rotate(-4*Math.PI/180);x.shadowColor='rgba(0,0,0,.3)';x.shadowBlur=12*s;x.shadowOffsetY=4*s;
+    x.fillStyle='rgb(250,246,236)';x.fillRect(-pw/2,-phh/2,pw,phh);x.shadowColor='transparent';
+    const ip=pw*0.86;x.fillStyle='rgb(172,62,104)';x.fillRect(-ip/2,-phh/2+pw*0.07,ip,ip*0.92);
+    // heart doodle
+    x.strokeStyle='#fff';x.lineWidth=7*s;x.lineCap='round';x.lineJoin='round';const hs=ip*0.30,hy=-phh/2+pw*0.07+ip*0.48;
+    x.beginPath();x.moveTo(0,hy+hs*0.85);x.bezierCurveTo(-hs*1.6,hy-hs*0.1,-hs*0.9,hy-hs*1.25,0,hy-hs*0.45);x.bezierCurveTo(hs*0.9,hy-hs*1.25,hs*1.6,hy-hs*0.1,0,hy+hs*0.85);x.stroke();
+    // star stamp
+    x.fillStyle='rgb(255,217,102)';x.beginPath();const sxx=ip*0.30,syy=hy-hs*0.95,R=hs*0.38;for(let k=0;k<10;k++){const ang=-Math.PI/2+k*Math.PI/5,rr=k%2?R*0.45:R;x.lineTo(sxx+rr*Math.cos(ang),syy+rr*Math.sin(ang))}x.fill();
+    setF(30*s,-0.02);x.fillStyle='rgb(36,27,44)';x.textAlign='center';x.fillText(cfg.from,0,phh/2-pw*0.07);x.restore();
+    // pill
+    x.save();const pillW=tw2*0.62,pillH=48*s,py=bt-20*s-pillH;x.fillStyle='#fff';x.beginPath();x.roundRect(cx-pillW/2,py,pillW,pillH,pillH/2);x.fill();
+    let pf=24*s;while(tw(cfg.pill,pf,0.08)>pillW-24*s)pf-=1;setF(pf,0.08);x.fillStyle='rgb(113,63,147)';x.textAlign='center';x.textBaseline='middle';x.fillText(cfg.pill,cx,py+pillH/2+1*s);x.restore();
+  }
+  return out.toDataURL('image/png');
+}
+</script></body></html>

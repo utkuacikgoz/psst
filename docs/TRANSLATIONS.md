@@ -647,3 +647,82 @@ type, iOS menu names, Turkish suffixes on names).
 ## Brand and layout strings (not translated)
 
 `psst`, `Psst`, `Psst!`, `Psst+`, `PSST+`, `PSST`, `Super Psst`, `super psst`, `Mia`, `ABCDEFGH`, `·`, `%lld`
+
+## App Store screenshot captions (store round 2A, 20 Dec 2026)
+
+Drawn by scripts/screenshots/render.js from scripts/screenshots/captions.json. `|` is a line break, `[ ]` the underlined words. Every row is ⚑: no native speaker has read these yet; check before the next release uploads them.
+
+### tr
+
+| # | English | Translation |
+|---|---|---|
+| 1 ⚑ | Psst back from|[your widget.] / One tap. No opening the app. | Widget'tan|[sen de psst.] / Tek dokunuş. Uygulamayı açmadan. |
+| 2 ⚑ | Miss them?|[Psst] them. / One tap says thinking of you. | Özledin mi?|[Psst] gönder. / Tek dokunuş: aklımdasın. |
+| 3 ⚑ | Draw them|a [doodle.] / It lands on their Home Screen. | Ona bir|[çizim] yap. / Ana ekranına düşer. |
+| 4 ⚑ | You were both|[thinking it.] / Psst within 10 seconds of each other. | Aynı anda|[düşündünüz.] / 10 saniye içinde birbirinize psst gönderin. |
+| 5 ⚑ | Your doodle is|the [invite.] / Sealed until they join. | Çizimin|[davetiye.] / Katılana kadar mühürlü. |
+| 6 ⚑ | Keep your|streak [warm.] / Psst each other every day. | Serini|[sıcak] tut. / Her gün birbirinize psst gönderin. |
+| 7 ⚑ | Say it|[your way.] / Pick the word your people see. | Kendi|[kelimen.] / İnsanlarının göreceği kelimeyi seç. |
+| 8 ⚑ | Just your|[people.] / No ads. No feed. No contacts upload. Invite only. | Sadece senin|[insanların.] / Reklam yok. Akış yok. Rehber yüklenmez. Sadece davetle. |
+| chips ⚑ | No ads, No feed, No strangers, No contacts upload, Invite only, Delete anytime | Reklam yok, Akış yok, Yabancı yok, Rehber yüklenmez, Sadece davetle, İstediğin an sil |
+| widget ⚑ | PSST BACK · from Mia | SEN DE PSST · Mia'dan |
+
+### es-MX
+
+| # | English | Translation |
+|---|---|---|
+| 1 ⚑ | Psst back from|[your widget.] / One tap. No opening the app. | Psst de vuelta|[desde el widget.] / Un toque. Sin abrir la app. |
+| 2 ⚑ | Miss them?|[Psst] them. / One tap says thinking of you. | ¿Lo extrañas?|[Mándale] un Psst. / Un toque dice “pienso en ti”. |
+| 3 ⚑ | Draw them|a [doodle.] / It lands on their Home Screen. | Hazle un|[dibujo.] / Llega a su pantalla de inicio. |
+| 4 ⚑ | You were both|[thinking it.] / Psst within 10 seconds of each other. | Los dos|[lo pensaron.] / Psst con 10 segundos de diferencia. |
+| 5 ⚑ | Your doodle is|the [invite.] / Sealed until they join. | Tu dibujo es|la [invitación.] / Sellado hasta que se une. |
+| 6 ⚑ | Keep your|streak [warm.] / Psst each other every day. | Mantengan|viva la [racha.] / Mándense un Psst cada día. |
+| 7 ⚑ | Say it|[your way.] / Pick the word your people see. | Dilo|[a tu manera.] / Elige la palabra que ve tu gente. |
+| 8 ⚑ | Just your|[people.] / No ads. No feed. No contacts upload. Invite only. | Solo|[tu gente.] / Sin anuncios. Sin feed. Sin subir contactos. Solo por invitación. |
+| chips ⚑ | No ads, No feed, No strangers, No contacts upload, Invite only, Delete anytime | Sin anuncios, Sin feed, Sin desconocidos, Sin subir contactos, Solo por invitación, Bórrala cuando quieras |
+| widget ⚑ | PSST BACK · from Mia | PSST DE VUELTA · de Mia |
+
+### de-DE
+
+| # | English | Translation |
+|---|---|---|
+| 1 ⚑ | Psst back from|[your widget.] / One tap. No opening the app. | Psst zurück|[vom Widget.] / Ein Tippen. Ohne die App zu öffnen. |
+| 2 ⚑ | Miss them?|[Psst] them. / One tap says thinking of you. | Vermisst du sie?|Schick ein [Psst.] / Ein Tippen sagt: Ich denk an dich. |
+| 3 ⚑ | Draw them|a [doodle.] / It lands on their Home Screen. | Schick eine|[Zeichnung.] / Sie landet auf dem Home-Bildschirm. |
+| 4 ⚑ | You were both|[thinking it.] / Psst within 10 seconds of each other. | Ihr dachtet|[beide dran.] / Psst innerhalb von 10 Sekunden. |
+| 5 ⚑ | Your doodle is|the [invite.] / Sealed until they join. | Die Zeichnung|[lädt ein.] / Versiegelt, bis sie beitreten. |
+| 6 ⚑ | Keep your|streak [warm.] / Psst each other every day. | Halte die|Serie [warm.] / Schickt euch jeden Tag ein Psst. |
+| 7 ⚑ | Say it|[your way.] / Pick the word your people see. | Sag es|[auf deine Art.] / Wähle das Wort, das deine Leute sehen. |
+| 8 ⚑ | Just your|[people.] / No ads. No feed. No contacts upload. Invite only. | Nur deine|[Leute.] / Keine Werbung. Kein Feed. Kein Kontakte-Upload. Nur auf Einladung. |
+| chips ⚑ | No ads, No feed, No strangers, No contacts upload, Invite only, Delete anytime | Keine Werbung, Kein Feed, Keine Fremden, Kein Kontakte-Upload, Nur auf Einladung, Jederzeit löschbar |
+| widget ⚑ | PSST BACK · from Mia | PSST ZURÜCK · von Mia |
+
+### ja
+
+| # | English | Translation |
+|---|---|---|
+| 1 ⚑ | Psst back from|[your widget.] / One tap. No opening the app. | ウィジェットから|[Psstを返す。] / ワンタップ。|アプリを開かずに。 |
+| 2 ⚑ | Miss them?|[Psst] them. / One tap says thinking of you. | 会いたい？|[Psst]しよう。 / ワンタップで|「想ってるよ」。 |
+| 3 ⚑ | Draw them|a [doodle.] / It lands on their Home Screen. | 落書きを|[送ろう。] / 相手のホーム画面に|届きます。 |
+| 4 ⚑ | You were both|[thinking it.] / Psst within 10 seconds of each other. | ふたりとも|[同じ瞬間。] / 10秒以内にPsstし合うと|光ります。 |
+| 5 ⚑ | Your doodle is|the [invite.] / Sealed until they join. | 落書きが|[招待状。] / 参加するまで|封をしたまま。 |
+| 6 ⚑ | Keep your|streak [warm.] / Psst each other every day. | 連続記録を|[つなごう。] / 毎日Psstし合おう。 |
+| 7 ⚑ | Say it|[your way.] / Pick the word your people see. | あなたの|[言葉で。] / 相手に表示される|言葉を選べます。 |
+| 8 ⚑ | Just your|[people.] / No ads. No feed. No contacts upload. Invite only. | 大切な人|[だけ。] / 広告なし。フィードなし。|連絡先アップロードなし。|招待制。 |
+| chips ⚑ | No ads, No feed, No strangers, No contacts upload, Invite only, Delete anytime | 広告なし, フィードなし, 知らない人なし, 連絡先アップロードなし, 招待制, いつでも削除 |
+| widget ⚑ | PSST BACK · from Mia | PSSTを返す · Miaから |
+
+### pt-BR
+
+| # | English | Translation |
+|---|---|---|
+| 1 ⚑ | Psst back from|[your widget.] / One tap. No opening the app. | Psst de volta|[pelo widget.] / Um toque. Sem abrir o app. |
+| 2 ⚑ | Miss them?|[Psst] them. / One tap says thinking of you. | Saudade?|[Manda] um Psst. / Um toque diz “pensando em você”. |
+| 3 ⚑ | Draw them|a [doodle.] / It lands on their Home Screen. | Faça um|[desenho.] / Ele aparece na tela de início. |
+| 4 ⚑ | You were both|[thinking it.] / Psst within 10 seconds of each other. | Vocês dois|[pensaram junto.] / Psst com até 10 segundos de diferença. |
+| 5 ⚑ | Your doodle is|the [invite.] / Sealed until they join. | Seu desenho|é o [convite.] / Lacrado até a pessoa entrar. |
+| 6 ⚑ | Keep your|streak [warm.] / Psst each other every day. | Mantenha a|[sequência.] / Mandem um Psst todo dia. |
+| 7 ⚑ | Say it|[your way.] / Pick the word your people see. | Do seu|[jeito.] / Escolha a palavra que a sua gente vê. |
+| 8 ⚑ | Just your|[people.] / No ads. No feed. No contacts upload. Invite only. | Só a sua|[gente.] / Sem anúncios. Sem feed. Sem enviar contatos. Só por convite. |
+| chips ⚑ | No ads, No feed, No strangers, No contacts upload, Invite only, Delete anytime | Sem anúncios, Sem feed, Sem estranhos, Sem enviar contatos, Só por convite, Apague quando quiser |
+| widget ⚑ | PSST BACK · from Mia | PSST DE VOLTA · da Mia |

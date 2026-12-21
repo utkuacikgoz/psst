@@ -1,0 +1,333 @@
+{
+ "frames": [
+  {
+   "name": "psst-back",
+   "base": "2-draw-them-a-doodle",
+   "bg": [
+    27,
+    122,
+    104
+   ],
+   "fg": [
+    255,
+    255,
+    255
+   ],
+   "line": [
+    255,
+    217,
+    102
+   ],
+   "widget": true
+  },
+  {
+   "name": "miss-them",
+   "base": "1-miss-them"
+  },
+  {
+   "name": "draw-them-a-doodle",
+   "base": "2-draw-them-a-doodle"
+  },
+  {
+   "name": "same-moment",
+   "base": "3-same-moment"
+  },
+  {
+   "name": "doodle-invite",
+   "base": "4-doodle-invite"
+  },
+  {
+   "name": "streaks",
+   "base": "5-streaks"
+  },
+  {
+   "name": "say-it-your-way",
+   "base": "6-say-it-your-way",
+   "tag": "Psst+"
+  },
+  {
+   "name": "just-your-people",
+   "base": "7-just-your-people",
+   "chips": true,
+   "keepFrom": 1700
+  }
+ ],
+ "langs": {
+  "en": {
+   "pill": "PSST BACK",
+   "from": "from Mia",
+   "c": [
+    [
+     "Psst back from|[your widget.]",
+     "One tap. No opening the app."
+    ],
+    [
+     "Miss them?|[Psst] them.",
+     "One tap says thinking of you."
+    ],
+    [
+     "Draw them|a [doodle.]",
+     "It lands on their Home Screen."
+    ],
+    [
+     "You were both|[thinking it.]",
+     "Psst within 10 seconds of each other."
+    ],
+    [
+     "Your doodle is|the [invite.]",
+     "Sealed until they join."
+    ],
+    [
+     "Keep your|streak [warm.]",
+     "Psst each other every day."
+    ],
+    [
+     "Say it|[your way.]",
+     "Pick the word your people see."
+    ],
+    [
+     "Just your|[people.]",
+     "No ads. No feed. No contacts upload. Invite only."
+    ]
+   ],
+   "chips": [
+    "No ads",
+    "No feed",
+    "No strangers",
+    "No contacts upload",
+    "Invite only",
+    "Delete anytime"
+   ]
+  },
+  "tr": {
+   "pill": "SEN DE PSST",
+   "from": "Mia'dan",
+   "c": [
+    [
+     "Widget'tan|[sen de psst.]",
+     "Tek dokunuş. Uygulamayı açmadan."
+    ],
+    [
+     "Özledin mi?|[Psst] gönder.",
+     "Tek dokunuş: aklımdasın."
+    ],
+    [
+     "Ona bir|[çizim] yap.",
+     "Ana ekranına düşer."
+    ],
+    [
+     "Aynı anda|[düşündünüz.]",
+     "10 saniye içinde birbirinize psst gönderin."
+    ],
+    [
+     "Çizimin|[davetiye.]",
+     "Katılana kadar mühürlü."
+    ],
+    [
+     "Serini|[sıcak] tut.",
+     "Her gün birbirinize psst gönderin."
+    ],
+    [
+     "Kendi|[kelimen.]",
+     "İnsanlarının göreceği kelimeyi seç."
+    ],
+    [
+     "Sadece senin|[insanların.]",
+     "Reklam yok. Akış yok. Rehber yüklenmez. Sadece davetle."
+    ]
+   ],
+   "chips": [
+    "Reklam yok",
+    "Akış yok",
+    "Yabancı yok",
+    "Rehber yüklenmez",
+    "Sadece davetle",
+    "İstediğin an sil"
+   ]
+  },
+  "es-MX": {
+   "pill": "PSST DE VUELTA",
+   "from": "de Mia",
+   "c": [
+    [
+     "Psst de vuelta|[desde el widget.]",
+     "Un toque. Sin abrir la app."
+    ],
+    [
+     "¿Lo extrañas?|[Mándale] un Psst.",
+     "Un toque dice “pienso en ti”."
+    ],
+    [
+     "Hazle un|[dibujo.]",
+     "Llega a su pantalla de inicio."
+    ],
+    [
+     "Los dos|[lo pensaron.]",
+     "Psst con 10 segundos de diferencia."
+    ],
+    [
+     "Tu dibujo es|la [invitación.]",
+     "Sellado hasta que se une."
+    ],
+    [
+     "Mantengan|viva la [racha.]",
+     "Mándense un Psst cada día."
+    ],
+    [
+     "Dilo|[a tu manera.]",
+     "Elige la palabra que ve tu gente."
+    ],
+    [
+     "Solo|[tu gente.]",
+     "Sin anuncios. Sin feed. Sin subir contactos. Solo por invitación."
+    ]
+   ],
+   "chips": [
+    "Sin anuncios",
+    "Sin feed",
+    "Sin desconocidos",
+    "Sin subir contactos",
+    "Solo por invitación",
+    "Bórrala cuando quieras"
+   ]
+  },
+  "de-DE": {
+   "pill": "PSST ZURÜCK",
+   "from": "von Mia",
+   "c": [
+    [
+     "Psst zurück|[vom Widget.]",
+     "Ein Tippen. Ohne die App zu öffnen."
+    ],
+    [
+     "Vermisst du sie?|Schick ein [Psst.]",
+     "Ein Tippen sagt: Ich denk an dich."
+    ],
+    [
+     "Schick eine|[Zeichnung.]",
+     "Sie landet auf dem Home-Bildschirm."
+    ],
+    [
+     "Ihr dachtet|[beide dran.]",
+     "Psst innerhalb von 10 Sekunden."
+    ],
+    [
+     "Die Zeichnung|[lädt ein.]",
+     "Versiegelt, bis sie beitreten."
+    ],
+    [
+     "Halte die|Serie [warm.]",
+     "Schickt euch jeden Tag ein Psst."
+    ],
+    [
+     "Sag es|[auf deine Art.]",
+     "Wähle das Wort, das deine Leute sehen."
+    ],
+    [
+     "Nur deine|[Leute.]",
+     "Keine Werbung. Kein Feed. Kein Kontakte-Upload. Nur auf Einladung."
+    ]
+   ],
+   "chips": [
+    "Keine Werbung",
+    "Kein Feed",
+    "Keine Fremden",
+    "Kein Kontakte-Upload",
+    "Nur auf Einladung",
+    "Jederzeit löschbar"
+   ]
+  },
+  "ja": {
+   "pill": "PSSTを返す",
+   "from": "Miaから",
+   "c": [
+    [
+     "ウィジェットから|[Psstを返す。]",
+     "ワンタップ。|アプリを開かずに。"
+    ],
+    [
+     "会いたい？|[Psst]しよう。",
+     "ワンタップで|「想ってるよ」。"
+    ],
+    [
+     "落書きを|[送ろう。]",
+     "相手のホーム画面に|届きます。"
+    ],
+    [
+     "ふたりとも|[同じ瞬間。]",
+     "10秒以内にPsstし合うと|光ります。"
+    ],
+    [
+     "落書きが|[招待状。]",
+     "参加するまで|封をしたまま。"
+    ],
+    [
+     "連続記録を|[つなごう。]",
+     "毎日Psstし合おう。"
+    ],
+    [
+     "あなたの|[言葉で。]",
+     "相手に表示される|言葉を選べます。"
+    ],
+    [
+     "大切な人|[だけ。]",
+     "広告なし。フィードなし。|連絡先アップロードなし。|招待制。"
+    ]
+   ],
+   "chips": [
+    "広告なし",
+    "フィードなし",
+    "知らない人なし",
+    "連絡先アップロードなし",
+    "招待制",
+    "いつでも削除"
+   ]
+  },
+  "pt-BR": {
+   "pill": "PSST DE VOLTA",
+   "from": "da Mia",
+   "c": [
+    [
+     "Psst de volta|[pelo widget.]",
+     "Um toque. Sem abrir o app."
+    ],
+    [
+     "Saudade?|[Manda] um Psst.",
+     "Um toque diz “pensando em você”."
+    ],
+    [
+     "Faça um|[desenho.]",
+     "Ele aparece na tela de início."
+    ],
+    [
+     "Vocês dois|[pensaram junto.]",
+     "Psst com até 10 segundos de diferença."
+    ],
+    [
+     "Seu desenho|é o [convite.]",
+     "Lacrado até a pessoa entrar."
+    ],
+    [
+     "Mantenha a|[sequência.]",
+     "Mandem um Psst todo dia."
+    ],
+    [
+     "Do seu|[jeito.]",
+     "Escolha a palavra que a sua gente vê."
+    ],
+    [
+     "Só a sua|[gente.]",
+     "Sem anúncios. Sem feed. Sem enviar contatos. Só por convite."
+    ]
+   ],
+   "chips": [
+    "Sem anúncios",
+    "Sem feed",
+    "Sem estranhos",
+    "Sem enviar contatos",
+    "Só por convite",
+    "Apague quando quiser"
+   ]
+  }
+ }
+}

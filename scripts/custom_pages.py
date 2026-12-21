@@ -66,11 +66,22 @@ def main():
         versions = R.call("GET", f"/appCustomProductPages/{page['id']}/appCustomProductPageVersions")["data"]
         version = next((v for v in versions if v["attributes"].get("state") in
                         ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "REJECTED")), None)
-        if not version:
-            print(f"'{name}' has nothing to edit ({', '.join(v['attributes'].get('state', '?') for v in versions)}).")
+        if not version and any(v["attributes"].get("state") in ("WAITING_FOR_REVIEW", "IN_REVIEW") for v in versions):
+            print(f"'{name}' is in review; nothing to edit until Apple answers.")
         else:
+            if not version:
+                # Every version is live (or rejected for good): open a new one to edit.
+                version = R.call("POST", "/appCustomProductPageVersions", {"data": {
+                    "type": "appCustomProductPageVersions",
+                    "relationships": {"appCustomProductPage": {"data": {"type": "appCustomProductPages", "id": page["id"]}}}}})["data"]
+                print(f"Opened a new version of '{name}'.")
             locs = R.call("GET", f"/appCustomProductPageVersions/{version['id']}/appCustomProductPageLocalizations")["data"]
-            loc = next((l for l in locs if l["attributes"].get("locale") == primary), locs[0])
+            loc = next((l for l in locs if l["attributes"].get("locale") == primary), locs[0] if locs else None)
+            if not loc:
+                loc = R.call("POST", "/appCustomProductPageLocalizations", {"data": {
+                    "type": "appCustomProductPageLocalizations", "attributes": {"locale": primary, "promotionalText": promo},
+                    "relationships": {"appCustomProductPageVersion": {"data": {
+                        "type": "appCustomProductPageVersions", "id": version["id"]}}}}})["data"]
             R.call("PATCH", f"/appCustomProductPageLocalizations/{loc['id']}", {"data": {
                 "type": "appCustomProductPageLocalizations", "id": loc["id"], "attributes": {"promotionalText": promo}}})
             # Only the 6.5" set: Apple refused every 6.9" file on custom pages (SPEC_MISMATCH, 19 Oct

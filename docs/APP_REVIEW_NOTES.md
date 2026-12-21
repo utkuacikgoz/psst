@@ -310,6 +310,70 @@ Privacy policy: https://psstapp.fun/privacy · Terms: https://psstapp.fun/terms 
 
 **App Privacy:** doodles are covered by the existing **User Content → Other User Content** (linked, not tracking, App Functionality); the privacy manifest now lists it too. The device's time zone is now saved on the account (streak days and the recap's Sunday 6 PM). Apple has no time-zone category and it is far coarser than "Coarse Location", so the safe declaration is **Other Data → App Functionality, linked to the user, not used for tracking**. Weekly recap and Psst links collect nothing else new: the recap is computed from Pssts already stored, and a Psst link stores only the same invite row as an invite code.
 
+## 1.0.12 (build 52)
+
+1.0.11 (build 51) is live on the App Store and is the baseline for rule 3. Visible changes: notification texts (picks 1B 2A 3A 4A 5A, 21 Dec 2026) and the Your week rate link (store round 3A, 20 Dec 2026); see DESIGN.md. What's New: owner pick A, 21 Dec 2026; its translations below are flagged for a native check. This release also uploads the new screenshots (one set per language) and the store text in docs/ASO.md.
+
+**What's New in This Version:**
+
+```
+Psst's notifications now speak your language: who joined, your Sunday recap, streak reminders and more, in Turkish, Spanish, German, Japanese and Portuguese.
+```
+
+**What's New in This Version (tr):**
+
+```
+Psst bildirimleri artık senin dilinde: kim aramıza katıldı, Pazar özetin, seri hatırlatmaları ve dahası Türkçe, İspanyolca, Almanca, Japonca ve Portekizce.
+```
+
+**What's New in This Version (es-MX):**
+
+```
+Las notificaciones de Psst ahora hablan tu idioma: quién se unió, tu resumen del domingo, recordatorios de racha y más, en turco, español, alemán, japonés y portugués.
+```
+
+**What's New in This Version (de-DE):**
+
+```
+Die Mitteilungen von Psst sprechen jetzt deine Sprache: wer dabei ist, dein Sonntagsrückblick, Serien-Erinnerungen und mehr, auf Türkisch, Spanisch, Deutsch, Japanisch und Portugiesisch.
+```
+
+**What's New in This Version (ja):**
+
+```
+Psstの通知があなたの言語に対応しました。参加のお知らせ、日曜日のまとめ、連続記録のリマインダーなどが、トルコ語・スペイン語・ドイツ語・日本語・ポルトガル語で届きます。
+```
+
+**What's New in This Version (pt-BR):**
+
+```
+As notificações do Psst agora falam a sua língua: quem entrou, seu resumo de domingo, lembretes de sequência e mais, em turco, espanhol, alemão, japonês e português.
+```
+
+**Notes for the reviewer:**
+
+```
+Psst lets two people who have both agreed to connect send each other a one-tap "Psst". There is no login: an anonymous account is created when you enter a name.
+
+What's new in 1.0.12:
+- Notifications our server sends (someone joined from your invite, the weekly recap, streak reminders and similar) now appear in the phone's language when it is Turkish, Spanish, German, Japanese or Portuguese. The texts come from the app's own string catalog (APNs loc-key); nothing about the user's language is sent to us.
+- After a week with 5 or more Pssts, the weekly recap screen ("Your week") shows a text link to the App Store review page. It never pops up on its own.
+
+To try it with a real person (our team):
+1. Open the app, enter any name, and choose whether to allow notifications.
+2. On home, tap "I have a code" and enter:  {REVIEW_CODE}
+   (backup code:  {BACKUP_CODE})
+3. Tap Connect. A band for "Psst Team" appears on home.
+4. Tap the band to send a Psst. We'll psst you back within a few minutes during review hours. To try PSST BACK, add the Psst widget to the Home Screen after we've pssted you.
+
+Safety: hold any band (or Settings → People) to Remove, Block or Report. Reporting also blocks. On a doodle, ••• offers Hide doodle, Block and Report. Reports are reviewed within 24 hours; a report keeps a copy of the reported doodle for 90 days so it can be reviewed after the block. Settings → Delete account removes the account and its data immediately (reports stay, without the account, until their 90 days are up).
+
+Psst+ (in-app purchase "psstplus.unlock", non-consumable, unchanged): home → "Psst+" → Unlock, or "Redeem a code". Pssting, replies, invites, doodles, two stamps, the streak saver and the small widget are free.
+
+Privacy policy: https://psstapp.fun/privacy · Terms: https://psstapp.fun/terms · Support: https://psstapp.fun/support
+
+```
+
 ## 1.0.11 (build 51)
 
 1.0.10 (build 49) is live on the App Store and is the baseline for rule 3. Visible changes are owner picks from the 1.0.11 pages (1A 2A 3B 4A 5A, details 1A–5A, languages 1A–8A, 14–15 Dec 2026); see DESIGN.md. Submit with the Release to App Store workflow, which makes fresh Psst Team codes for `{REVIEW_CODE}` and `{BACKUP_CODE}` (never printed). Store listings are unchanged.

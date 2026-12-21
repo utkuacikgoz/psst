@@ -1,5 +1,6 @@
 import { json } from "../_shared/http.ts";
 import { ApnsEnvironment, ApnsResult, classify } from "../_shared/apns.ts";
+import { Loc, localizedAlert } from "../_shared/localize.ts";
 
 export interface RecapTarget {
   user_id: string;
@@ -7,6 +8,9 @@ export interface RecapTarget {
   body: string;
   sound?: string;
   tokens: { token: string; environment: ApnsEnvironment }[];
+  /** The same title and body as text keys for iOS to translate (8A), and the reader's build. */
+  loc?: Loc | null;
+  app_build?: number | null;
 }
 
 /** A Psst link nobody has opened by day 5 (owner pick 3A): one reminder to its sender. */
@@ -17,6 +21,7 @@ export interface InviteReminderTarget {
   kind?: InviteKind;
   sound?: string | null;
   tokens: { token: string; environment: ApnsEnvironment }[];
+  app_build?: number | null;
 }
 
 export type InviteKind = "doodle" | "psst" | "code";
@@ -29,6 +34,8 @@ export interface StreakReminderTarget {
   body: string;
   sound?: string | null;
   tokens: { token: string; environment: ApnsEnvironment }[];
+  loc?: Loc | null;
+  app_build?: number | null;
 }
 
 /** A quiet week after a busy one (11A): "Quiet week. Psst Kim?" */
@@ -38,6 +45,8 @@ export interface QuietWeekTarget {
   body: string;
   sound?: string | null;
   tokens: { token: string; environment: ApnsEnvironment }[];
+  loc?: Loc | null;
+  app_build?: number | null;
 }
 
 export interface WeeklyRecapDeps {
@@ -69,7 +78,7 @@ export const RECAP_PUSH_LIFETIME_SECONDS = 6 * 60 * 60;
 export function buildRecapPayload(target: RecapTarget) {
   return {
     aps: {
-      alert: { title: target.title, body: target.body },
+      alert: localizedAlert({ title: target.title, body: target.body }, target.loc, target.app_build),
       sound: target.sound ?? "psst.wav",
       "thread-id": "weekly-recap",
     },
@@ -84,7 +93,11 @@ export const INVITE_REMINDER_LIFETIME_SECONDS = 24 * 60 * 60;
 export function buildInviteReminderPayload(target: InviteReminderTarget) {
   return {
     aps: {
-      alert: { title: "Your Psst is still waiting", body: "Send it again?" },
+      alert: localizedAlert(
+        { title: "Your Psst is still waiting", body: "Send it again?" },
+        { title: { key: "Your Psst is still waiting" }, body: { key: "Send it again?" } },
+        target.app_build,
+      ),
       sound: target.sound ?? "psst.wav",
       "thread-id": "invite-reminder",
     },
@@ -99,7 +112,7 @@ export const STREAK_REMINDER_LIFETIME_SECONDS = 4 * 60 * 60;
 export function buildStreakReminderPayload(target: StreakReminderTarget) {
   return {
     aps: {
-      alert: { body: target.body },
+      alert: localizedAlert({ body: target.body }, target.loc, target.app_build),
       sound: target.sound ?? "psst.wav",
       "thread-id": "streak-reminder",
     },
@@ -114,7 +127,7 @@ export const QUIET_WEEK_LIFETIME_SECONDS = 6 * 60 * 60;
 export function buildQuietWeekPayload(target: QuietWeekTarget) {
   return {
     aps: {
-      alert: { body: target.body },
+      alert: localizedAlert({ body: target.body }, target.loc, target.app_build),
       sound: target.sound ?? "psst.wav",
       "thread-id": "quiet-week",
     },

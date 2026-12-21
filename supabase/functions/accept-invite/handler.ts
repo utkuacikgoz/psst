@@ -1,5 +1,6 @@
 import { json, refusal } from "../_shared/http.ts";
 import { ApnsEnvironment, ApnsResult, classify } from "../_shared/apns.ts";
+import { localizedAlert } from "../_shared/localize.ts";
 
 export interface AcceptResult {
   status: "accepted" | "already_connected";
@@ -15,6 +16,8 @@ export interface JoinedTargets {
   held_doodle?: boolean;
   sound?: string;
   tokens: { token: string; environment: ApnsEnvironment }[];
+  /** The inviter's app build; 52+ (1.0.12) reads it in its own language. */
+  app_build?: number | null;
 }
 
 export interface AcceptInviteDeps {
@@ -56,14 +59,25 @@ export const JOINED_PUSH_LIFETIME_SECONDS = 24 * 60 * 60;
 export function buildJoinedPayload(targets: JoinedTargets) {
   return {
     aps: {
-      alert: {
-        title: `${targets.joiner_name} is in`,
-        body: targets.held_doodle
-          ? `${targets.joiner_name} got your doodle and joined. Tap to psst them.`
-          : targets.held_psst
-          ? `${targets.joiner_name} got your Psst and joined. Tap to psst them.`
-          : "Tap to send your first Psst",
-      },
+      alert: localizedAlert(
+        {
+          title: `${targets.joiner_name} is in`,
+          body: targets.held_doodle
+            ? `${targets.joiner_name} got your doodle and joined. Tap to psst them.`
+            : targets.held_psst
+            ? `${targets.joiner_name} got your Psst and joined. Tap to psst them.`
+            : "Tap to send your first Psst",
+        },
+        {
+          title: { key: "%@ is in", args: [targets.joiner_name] },
+          body: targets.held_doodle
+            ? { key: "%@ got your doodle and joined. Tap to psst them.", args: [targets.joiner_name] }
+            : targets.held_psst
+            ? { key: "%@ got your Psst and joined. Tap to psst them.", args: [targets.joiner_name] }
+            : { key: "Tap to send your first Psst" },
+        },
+        targets.app_build,
+      ),
       sound: targets.sound ?? "psst.wav",
       "thread-id": targets.connection_id,
     },

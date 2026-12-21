@@ -1,6 +1,111 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%1$@ is still your #1. You and %2$@ are on a %3$@-day streak." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hâlâ 1 numaran. %2$@ ile %3$@ günlük serideysiniz."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sigue siendo tu #1. Tú y %2$@ llevan una racha de %3$@ días."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist immer noch deine Nr. 1. Du und %2$@ habt eine Serie von %3$@ Tagen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@が今週も1位。%2$@とは%3$@日連続。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ continua sendo seu nº 1. Você e %2$@ estão numa sequência de %3$@ dias."
+          }
+        }
+      }
+    },
+    "%1$@ is your #1. You and %2$@ are on a %3$@-day streak." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 1 numaran. %2$@ ile %3$@ günlük serideysiniz."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ es tu #1. Tú y %2$@ llevan una racha de %3$@ días."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist deine Nr. 1. Du und %2$@ habt eine Serie von %3$@ Tagen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@が1位。%2$@とは%3$@日連続。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ é seu nº 1. Você e %2$@ estão numa sequência de %3$@ dias."
+          }
+        }
+      }
+    },
+    "%1$@ is your new #1. You and %2$@ are on a %3$@-day streak." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ yeni 1 numaran. %2$@ ile %3$@ günlük serideysiniz."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ es tu nuevo #1. Tú y %2$@ llevan una racha de %3$@ días."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist deine neue Nr. 1. Du und %2$@ habt eine Serie von %3$@ Tagen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@が新しい1位。%2$@とは%3$@日連続。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ é seu novo nº 1. Você e %2$@ estão numa sequência de %3$@ dias."
+          }
+        }
+      }
+    },
     "%@ back from Alex" : {
       "localizations" : {
         "tr" : {
@@ -206,6 +311,76 @@
         }
       }
     },
+    "%@ got your Psst and joined. Tap to psst them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Psst'ini aldı ve aramıza katıldı. Psst atmak için dokun."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ recibió tu Psst y se unió. Toca para mandarle un psst."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat dein Psst bekommen und ist dabei. Tippe, um ein Psst zu schicken."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@があなたのPsstを受け取って参加しました。タップしてPsstしよう。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ recebeu seu Psst e entrou. Toque para mandar um psst."
+          }
+        }
+      }
+    },
+    "%@ got your doodle and joined. Tap to psst them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ çizimini aldı ve aramıza katıldı. Psst atmak için dokun."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ recibió tu dibujo y se unió. Toca para mandarle un psst."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat deine Zeichnung bekommen und ist dabei. Tippe, um ein Psst zu schicken."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@があなたの落書きを受け取って参加しました。タップしてPsstしよう。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ recebeu seu desenho e entrou. Toque para mandar um psst."
+          }
+        }
+      }
+    },
     "%@ invited you." : {
       "localizations" : {
         "tr" : {
@@ -274,6 +449,41 @@
         }
       }
     },
+    "%@ is in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ aramıza katıldı"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya está"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist dabei"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が参加しました"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ entrou"
+          }
+        }
+      }
+    },
     "%@ is in. You're connected." : {
       "localizations" : {
         "tr" : {
@@ -338,6 +548,111 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ NÃO ESTÁ MAIS AQUI"
+          }
+        }
+      }
+    },
+    "%@ is still your #1." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hâlâ 1 numaran."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sigue siendo tu #1."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist immer noch deine Nr. 1."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が今週も1位。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ continua sendo seu nº 1."
+          }
+        }
+      }
+    },
+    "%@ is your #1." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 1 numaran."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es tu #1."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist deine Nr. 1."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が1位。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ é seu nº 1."
+          }
+        }
+      }
+    },
+    "%@ is your new #1." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ yeni 1 numaran."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es tu nuevo #1."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist deine neue Nr. 1."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が新しい1位。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ é seu novo nº 1."
           }
         }
       }
@@ -4487,6 +4802,286 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Curtindo o Psst? Avalie na App Store"
+          }
+        }
+      }
+    },
+    "Quiet week. Psst %@?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakin bir hafta. %@ için bir Psst?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semana tranquila. ¿Un Psst para %@?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruhige Woche. Psst an %@?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "静かな一週間。%@にPsstする？"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semana calma. Um Psst pra %@?"
+          }
+        }
+      }
+    },
+    "Send it again?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar göndermek ister misin?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Lo mandas otra vez?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nochmal schicken?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度送る？"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mandar de novo?"
+          }
+        }
+      }
+    },
+    "Tap to send your first Psst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İlk Psst'ini göndermek için dokun"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca para mandar tu primer Psst"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe, um dein erstes Psst zu schicken"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タップして最初のPsstを送ろう"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque para mandar seu primeiro Psst"
+          }
+        }
+      }
+    },
+    "Your %1$@-day streak with %2$@ ends at midnight 🔥" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ ile %1$@ günlük serin gece yarısı bitiyor 🔥"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu racha de %1$@ días con %2$@ termina a medianoche 🔥"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Serie von %1$@ Tagen mit %2$@ endet um Mitternacht 🔥"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@との%1$@日連続が今夜0時で途切れます 🔥"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua sequência de %1$@ dias com %2$@ termina à meia-noite 🔥"
+          }
+        }
+      }
+    },
+    "Your %1$@-day streak with %2$@ needs a Psst today 🔥" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ ile %1$@ günlük serin bugün bir Psst bekliyor 🔥"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu racha de %1$@ días con %2$@ necesita un Psst hoy 🔥"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Serie von %1$@ Tagen mit %2$@ braucht heute ein Psst 🔥"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@との%1$@日連続、今日Psstしよう 🔥"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua sequência de %1$@ dias com %2$@ precisa de um Psst hoje 🔥"
+          }
+        }
+      }
+    },
+    "Your Psst is still waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Psst'in hâlâ bekliyor"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu Psst sigue esperando"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Psst wartet noch"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたのPsstがまだ待っています"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu Psst ainda está esperando"
+          }
+        }
+      }
+    },
+    "Your week: %@ Pssts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haftan: %@ Psst"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu semana: %@ Pssts"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Woche: %@ Pssts"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今週：Psst %@回"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua semana: %@ Pssts"
+          }
+        }
+      }
+    },
+    "Your week: 1 Psst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haftan: 1 Psst"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu semana: 1 Psst"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Woche: 1 Psst"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今週：Psst 1回"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua semana: 1 Psst"
           }
         }
       }

@@ -1,4 +1,5 @@
 import { ApnsEnvironment, ApnsResult, classify } from "./apns.ts";
+import { localizedAlert } from "./localize.ts";
 
 export type PushStatus = "pending" | "accepted" | "failed" | "no_devices";
 
@@ -15,6 +16,8 @@ export interface PushTargets {
   /** The sender's Psst+ word for a plain Psst ("boop"); null or absent = "Psst". */
   word?: string | null;
   tokens: { token: string; environment: ApnsEnvironment }[];
+  /** The recipient's app build; 52+ (1.0.12) shows the doodle line in its own language. */
+  app_build?: number | null;
 }
 
 export interface DeliverDeps {
@@ -49,10 +52,15 @@ export const PUSH_LIFETIME_SECONDS = 60 * 60;
 export function buildPayload(targets: PushTargets) {
   return {
     aps: {
-      alert: {
-        title: targets.sender_name,
-        body: (targets.effect_id === "psst" && targets.word) || (EFFECT_TITLES[targets.effect_id] ?? "Signal"),
-      },
+      // "Psst", "Super Psst" and a Psst+ word stay as they are; the doodle line is translated.
+      alert: localizedAlert(
+        {
+          title: targets.sender_name,
+          body: (targets.effect_id === "psst" && targets.word) || (EFFECT_TITLES[targets.effect_id] ?? "Signal"),
+        },
+        targets.effect_id === "doodle" ? { body: { key: EFFECT_TITLES.doodle } } : null,
+        targets.app_build,
+      ),
       // Bundled in the app (Psst/psst.wav). iOS falls back to the default
       // sound if the file is missing; silent mode and Focus still apply.
       sound: targets.sound ?? "psst.wav",

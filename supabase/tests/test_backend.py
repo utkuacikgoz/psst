@@ -1481,6 +1481,9 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(sent, [{
             "user_id": str(ada.user_id), "connection_id": str(with_mia),
             "body": "Your 6-day streak with Mia ends at midnight 🔥", "sound": "psst-soft.wav",
+            # 8A (1.0.12): the same line as a key iOS translates, and the reader's build.
+            "loc": {"body": {"key": "Your %1$@-day streak with %2$@ ends at midnight 🔥", "args": ["6", "Mia"]}},
+            "app_build": None,
             "tokens": [{"token": "5a" * 32, "environment": "sandbox"}]}], "one push, the longest streak")
         self.assertEqual(targets(at(10, 21)), [], "never more than one a day")
         self.assertEqual(targets(at(10, 23)), [])
@@ -1508,6 +1511,22 @@ class BackendTests(unittest.TestCase):
 
         self.assertEqual(Api("service_role").rpc("streak_reminder_targets").__class__, list)
 
+    def test_push_targets_carry_text_keys_and_the_readers_build(self):
+        # 8A (1.0.12): iOS translates pushes from keys; the edge functions send them only
+        # to build 52 and later, so every target says the reader's build.
+        ada, mia = new_user("Ada"), new_user("Mia")
+        for person in (ada, mia):
+            person.rpc("set_time_zone", "UTC")
+        ada.rpc("register_device_token", "7b" * 32, "sandbox")
+        admin("update public.profiles set app_build = 52 where id = %s", ada.user_id)
+        with_mia = connect(ada, mia)
+        event_id = uuid.uuid4()
+        mia.rpc("send_signal", event_id, with_mia, "doodle", json.dumps([[[0.1, 0.1], [0.9, 0.9]]]))
+        target = admin("select public.push_targets(%s)", event_id)[0][0]
+        self.assertEqual(target["app_build"], 52)
+        joined = admin("select public.joined_push_targets(%s)", with_mia)[0][0]
+        self.assertIn("app_build", joined)
+
     def test_quiet_week_push_after_a_quiet_week_at_most_every_three_weeks(self):
         import datetime
         D = lambda m, d: datetime.date(2026, m, d)
@@ -1532,6 +1551,7 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(targets(sunday_at(10, 25, 17)), [], "not before 6 PM")
         self.assertEqual(targets(sunday_at(10, 25, 18)), [{
             "user_id": str(ada.user_id), "connection_id": str(with_kim), "body": "Quiet week. Psst Kim?",
+            "loc": {"body": {"key": "Quiet week. Psst %@?", "args": ["Kim"]}}, "app_build": None,
             "sound": "psst.wav", "tokens": [{"token": "9e" * 32, "environment": "production"}]}])
         self.assertEqual(targets(sunday_at(10, 25, 19)), [], "once")
         self.assertEqual(targets(sunday_at(11, 1, 18)), [], "the week before was quiet too")

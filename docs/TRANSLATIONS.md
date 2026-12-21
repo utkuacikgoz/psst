@@ -726,3 +726,27 @@ Drawn by scripts/screenshots/render.js from scripts/screenshots/captions.json. `
 | 8 | Just your|[people.] / No ads. No feed. No contacts upload. Invite only. | Só a sua|[gente.] / Sem anúncios. Sem feed. Sem enviar contatos. Só por convite. |
 | chips | No ads, No feed, No strangers, No contacts upload, Invite only, Delete anytime | Sem anúncios, Sem feed, Sem estranhos, Sem enviar contatos, Só por convite, Apague quando quiser |
 | widget | PSST BACK · from Mia | PSST DE VOLTA · da Mia |
+
+## Server notifications (1.0.12, owner picks 1B 2A 3A 4A 5A, 21 Dec 2026)
+
+Pushes the server writes, as keys in Psst/Localizable.xcstrings (extractionState manual: no code uses them, iOS looks them up when a push arrives). 1B: Turkish says "aramıza katıldı", not "geldi". Read on the "Psst Notifications" page.
+
+| English key | tr | es-419 | de | ja | pt-BR |
+|---|---|---|---|---|---|
+| %@ is in | %@ aramıza katıldı | %@ ya está | %@ ist dabei | %@が参加しました | %@ entrou |
+| %@ got your doodle and joined. Tap to psst them. | %@ çizimini aldı ve aramıza katıldı. Psst atmak için dokun. | %@ recibió tu dibujo y se unió. Toca para mandarle un psst. | %@ hat deine Zeichnung bekommen und ist dabei. Tippe, um ein Psst zu schicken. | %@があなたの落書きを受け取って参加しました。タップしてPsstしよう。 | %@ recebeu seu desenho e entrou. Toque para mandar um psst. |
+| %@ got your Psst and joined. Tap to psst them. | %@ Psst'ini aldı ve aramıza katıldı. Psst atmak için dokun. | %@ recibió tu Psst y se unió. Toca para mandarle un psst. | %@ hat dein Psst bekommen und ist dabei. Tippe, um ein Psst zu schicken. | %@があなたのPsstを受け取って参加しました。タップしてPsstしよう。 | %@ recebeu seu Psst e entrou. Toque para mandar um psst. |
+| Tap to send your first Psst | İlk Psst'ini göndermek için dokun | Toca para mandar tu primer Psst | Tippe, um dein erstes Psst zu schicken | タップして最初のPsstを送ろう | Toque para mandar seu primeiro Psst |
+| Your Psst is still waiting | Psst'in hâlâ bekliyor | Tu Psst sigue esperando | Dein Psst wartet noch | あなたのPsstがまだ待っています | Seu Psst ainda está esperando |
+| Send it again? | Tekrar göndermek ister misin? | ¿Lo mandas otra vez? | Nochmal schicken? | もう一度送る？ | Mandar de novo? |
+| Your week: 1 Psst | Haftan: 1 Psst | Tu semana: 1 Psst | Deine Woche: 1 Psst | 今週：Psst 1回 | Sua semana: 1 Psst |
+| Your week: %@ Pssts | Haftan: %@ Psst | Tu semana: %@ Pssts | Deine Woche: %@ Pssts | 今週：Psst %@回 | Sua semana: %@ Pssts |
+| %@ is still your #1. | %@ hâlâ 1 numaran. | %@ sigue siendo tu #1. | %@ ist immer noch deine Nr. 1. | %@が今週も1位。 | %@ continua sendo seu nº 1. |
+| %@ is your new #1. | %@ yeni 1 numaran. | %@ es tu nuevo #1. | %@ ist deine neue Nr. 1. | %@が新しい1位。 | %@ é seu novo nº 1. |
+| %@ is your #1. | %@ 1 numaran. | %@ es tu #1. | %@ ist deine Nr. 1. | %@が1位。 | %@ é seu nº 1. |
+| %1$@ is still your #1. You and %2$@ are on a %3$@-day streak. | %1$@ hâlâ 1 numaran. %2$@ ile %3$@ günlük serideysiniz. | %1$@ sigue siendo tu #1. Tú y %2$@ llevan una racha de %3$@ días. | %1$@ ist immer noch deine Nr. 1. Du und %2$@ habt eine Serie von %3$@ Tagen. | %1$@が今週も1位。%2$@とは%3$@日連続。 | %1$@ continua sendo seu nº 1. Você e %2$@ estão numa sequência de %3$@ dias. |
+| %1$@ is your new #1. You and %2$@ are on a %3$@-day streak. | %1$@ yeni 1 numaran. %2$@ ile %3$@ günlük serideysiniz. | %1$@ es tu nuevo #1. Tú y %2$@ llevan una racha de %3$@ días. | %1$@ ist deine neue Nr. 1. Du und %2$@ habt eine Serie von %3$@ Tagen. | %1$@が新しい1位。%2$@とは%3$@日連続。 | %1$@ é seu novo nº 1. Você e %2$@ estão numa sequência de %3$@ dias. |
+| %1$@ is your #1. You and %2$@ are on a %3$@-day streak. | %1$@ 1 numaran. %2$@ ile %3$@ günlük serideysiniz. | %1$@ es tu #1. Tú y %2$@ llevan una racha de %3$@ días. | %1$@ ist deine Nr. 1. Du und %2$@ habt eine Serie von %3$@ Tagen. | %1$@が1位。%2$@とは%3$@日連続。 | %1$@ é seu nº 1. Você e %2$@ estão numa sequência de %3$@ dias. |
+| Your %1$@-day streak with %2$@ ends at midnight 🔥 | %2$@ ile %1$@ günlük serin gece yarısı bitiyor 🔥 | Tu racha de %1$@ días con %2$@ termina a medianoche 🔥 | Deine Serie von %1$@ Tagen mit %2$@ endet um Mitternacht 🔥 | %2$@との%1$@日連続が今夜0時で途切れます 🔥 | Sua sequência de %1$@ dias com %2$@ termina à meia-noite 🔥 |
+| Your %1$@-day streak with %2$@ needs a Psst today 🔥 | %2$@ ile %1$@ günlük serin bugün bir Psst bekliyor 🔥 | Tu racha de %1$@ días con %2$@ necesita un Psst hoy 🔥 | Deine Serie von %1$@ Tagen mit %2$@ braucht heute ein Psst 🔥 | %2$@との%1$@日連続、今日Psstしよう 🔥 | Sua sequência de %1$@ dias com %2$@ precisa de um Psst hoje 🔥 |
+| Quiet week. Psst %@? | Sakin bir hafta. %@ için bir Psst? | Semana tranquila. ¿Un Psst para %@? | Ruhige Woche. Psst an %@? | 静かな一週間。%@にPsstする？ | Semana calma. Um Psst pra %@? |

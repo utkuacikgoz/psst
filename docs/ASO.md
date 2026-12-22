@@ -6,12 +6,12 @@ Rules Apple applies: the name, subtitle and keywords are all searched together, 
 
 ## en-US · English (U.S.) — primary
 
-Owner picks 1A 2A 3A (19 Oct 2026). The Release workflow reads this section and sets all of it: name and subtitle on the app's editable App Information, the rest on the version. The Promo workflow mode sets the promotional text straight away.
+Owner picks 1A 2A 3A (19 Oct 2026); promotional text: 1.0.13 round 8A (22 Dec 2026). The Release workflow reads this section and sets all of it: name and subtitle on the app's editable App Information, the rest on the version. The Promo workflow mode sets the promotional text straight away.
 
 - **Name (30/30):** Psst: Doodle & Miss You Widget
 - **Subtitle (29/30):** For couples, besties & family
 - **Keywords (98/100):** `nudge,poke,partner,long,distance,ldr,bff,love,thinking,draw,drawing,sketch,streak,friend,bf,gf,tap`
-- **Promotional text (134/170):** New: psst back straight from the widget, add a heart or star stamp to a doodle, and invite in person with a QR code. No feed. No chat.
+- **Promotional text (47/170):** No ads. No subscription. Psst+ is one purchase.
 
 **Description:**
 
@@ -56,7 +56,7 @@ Owner go, 19 Oct 2026. UK spelling, and its own keyword field for UK searches (n
 - **Name (30/30):** Psst: Doodle & Miss You Widget
 - **Subtitle (29/30):** For couples, besties & family
 - **Keywords (100/100):** `nudge,poke,partner,long,distance,ldr,bff,love,thinking,draw,drawing,sketch,streak,mate,favourite,tap`
-- **Promotional text (134/170):** New: psst back straight from the widget, add a heart or star stamp to a doodle, and invite in person with a QR code. No feed. No chat.
+- **Promotional text (47/170):** No ads. No subscription. Psst+ is one purchase.
 
 **Description:**
 
@@ -101,7 +101,7 @@ Owner go, 19 Oct 2026. Shown to Spanish-speaking (Mexico) store visitors; the Ap
 - **Name (26/30):** Psst: Dibujos y Te Extraño
 - **Subtitle (30/30):** Para parejas, amigos y familia
 - **Keywords (96/100):** `bestie,bae,lockscreen,couple,whisper,ping,hello,buzz,dibujo,novio,novia,distancia,extrañar,toque`
-- **Promotional text (148/170):** Nuevo: responde un Psst desde el widget, agrega un sello de corazón o estrella a tu dibujo e invita en persona con un código QR. Sin feed, sin chat.
+- **Promotional text (53/170):** Sin anuncios. Sin suscripción. Psst+ es un solo pago.
 
 **Description:**
 
@@ -144,7 +144,7 @@ Refreshed (owner go, 19 Oct 2026). The app itself is localized since 1.0.11; thi
 - **Name (28/30):** Psst: Çizim & Özledim Widget
 - **Subtitle (27/30):** Sevgili, kanka ve aile için
 - **Keywords (88/100):** `dürt,özlemek,çift,uzak,mesafe,selam,fısıltı,aşk,çiz,karalama,seri,arkadaş,dokun,bildirim`
-- **Promotional text (139/170):** Yeni: widget'tan tek dokunuşla geri psst gönder, çizimine kalp ya da yıldız damgası ekle, QR kodla yüz yüze davet et. Akış yok, sohbet yok.
+- **Promotional text (60/170):** Reklam yok. Abonelik yok. Psst+ tek seferlik bir satın alma.
 
 **Description:**
 
@@ -187,7 +187,7 @@ Owner go, 19 Oct 2026. UK spelling; its own keyword field for Australian searche
 - **Name (30/30):** Psst: Doodle & Miss You Widget
 - **Subtitle (29/30):** For couples, besties & family
 - **Keywords (98/100):** `nudge,poke,partner,long,distance,ldr,bff,love,thinking,draw,drawing,sketch,streak,mate,missing,tap`
-- **Promotional text (134/170):** New: psst back straight from the widget, add a heart or star stamp to a doodle, and invite in person with a QR code. No feed. No chat.
+- **Promotional text (47/170):** No ads. No subscription. Psst+ is one purchase.
 
 **Description:**
 
@@ -232,7 +232,7 @@ Owner go, 19 Oct 2026. US spelling; its own keyword field for Canadian searches.
 - **Name (30/30):** Psst: Doodle & Miss You Widget
 - **Subtitle (29/30):** For couples, besties & family
 - **Keywords (98/100):** `nudge,poke,partner,long,distance,ldr,bff,love,thinking,draw,drawing,sketch,streak,boyfriend,gf,tap`
-- **Promotional text (134/170):** New: psst back straight from the widget, add a heart or star stamp to a doodle, and invite in person with a QR code. No feed. No chat.
+- **Promotional text (47/170):** No ads. No subscription. Psst+ is one purchase.
 
 **Description:**
 
@@ -277,7 +277,7 @@ Owner go, 19 Oct 2026: a store page to test interest in Brazil. The app itself i
 - **Name (24/30):** Psst: Desenhos e Saudade
 - **Subtitle (29/30):** Para casais, amigos e família
 - **Keywords (98/100):** `widget,doodle,namorado,namorada,distância,amor,cutucar,toque,carinho,amiga,amigo,sequência,rabisco`
-- **Promotional text (156/170):** Novidade: responda com um Psst direto do widget, coloque um carimbo de coração ou estrela no desenho e convide pessoalmente com QR code. Sem feed, sem chat.
+- **Promotional text (57/170):** Sem anúncios. Sem assinatura. O Psst+ é uma compra única.
 
 **Description:**
 
@@ -320,7 +320,7 @@ Owner go, 19 Oct 2026: a store page to test interest in Japan. The app itself is
 - **Name (14/30):** Psst：落書きウィジェット
 - **Subtitle (14/30):** 恋人・友達・家族にワンタップ
 - **Keywords (89/100):** `ウィジェット,カップル,遠距離,恋人,友達,親友,会いたい,絵,手書き,通知,ペア,連続,つつく,想う,彼氏,彼女,かわいい,イラスト,ロック画面,ホーム画面,メッセージ,気持ち`
-- **Promotional text (71/170):** 新機能：ウィジェットからワンタップでPsstを返せます。落書きにハートや星のスタンプ、QRコードで直接招待も。フィードもチャットもありません。
+- **Promotional text (25/170):** 広告なし。サブスクなし。Psst+は買い切りです。
 
 **Description:**
 
@@ -363,7 +363,7 @@ Owner go, 19 Oct 2026: a store page to test interest in Germany. The app itself 
 - **Name (29/30):** Psst: Kritzeleien & Vermissen
 - **Subtitle (28/30):** Für Paare, Freunde & Familie
 - **Keywords (97/100):** `widget,doodle,fernbeziehung,partner,freundin,freund,beste,liebe,zeichnen,anstupsen,serie,süß,gruß`
-- **Promotional text (126/170):** Neu: Psst zurück direkt aus dem Widget, Herz- und Sternstempel für Zeichnungen und Einladen per QR-Code. Kein Feed, kein Chat.
+- **Promotional text (55/170):** Keine Werbung. Kein Abo. Psst+ ist ein einmaliger Kauf.
 
 **Description:**
 

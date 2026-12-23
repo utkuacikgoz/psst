@@ -28,7 +28,14 @@ struct PsstPlusSheet: View {
                                 .font(.psst(.largeTitle, weight: .black))
                                 .tracking(Tokens.Band.titleTracking)
                                 .foregroundStyle(Color.psstCanvas)
-                            Text(purchases.isUnlocked ? "Unlocked. Thank you!" : "One purchase. Yours for good.")
+                            Group {
+                                // 4A (1.0.13): someone's Psst+ shared with you says whose.
+                                if let sharer = purchases.sharedBy, purchases.isUnlocked {
+                                    Text("Psst+ from \(sharer)")
+                                } else {
+                                    Text(purchases.isUnlocked ? "Unlocked. Thank you!" : "One purchase. Yours for good.")
+                                }
+                            }
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
@@ -45,6 +52,11 @@ struct PsstPlusSheet: View {
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.psstCanvas)
                             .id(Self.wordCardID)
+                    }
+
+                    // 4A / 5A (1.0.13): your own Psst+ also covers one person you choose.
+                    if purchases.ownsPlus {
+                        PlusShareSection()
                     }
 
                     if purchases.isUnlocked {
@@ -70,6 +82,8 @@ struct PsstPlusSheet: View {
                             perk("Three-person and Lock Screen widgets", symbol: "rectangle.grid.1x2.fill", tint: Color(hex: 0x5F61AE))
                             // 3B (owner pick, 14 Dec 2026): heart and star are free, four more with Psst+.
                             perk("Four more doodle stamps", symbol: "scribble.variable", tint: Color(hex: 0xAC3E68))
+                            // 4A (1.0.13): Psst+ for two.
+                            perk("Also for one person you choose", symbol: "person.2.fill", tint: Color.psstCanvas)
                         }
                         Section {
                             Text("Also: band colours and app icons")
@@ -133,6 +147,9 @@ struct PsstPlusSheet: View {
             } else {
                 HStack { Spacer(); ProgressView(); Spacer() }
             }
+        } footer: {
+            // 7A (1.0.13): right under Unlock.
+            Text("Pay once. No subscription. No ads.")
         }
         // Unlock stands alone, so it reads as one whole button.
         Section {
@@ -142,7 +159,7 @@ struct PsstPlusSheet: View {
                 Task {
                     // A failure already shows the App Store's reason below.
                     if await purchases.restore() {
-                        restoreMessage = purchases.isUnlocked ? String(localized: "Psst+ restored.")
+                        restoreMessage = purchases.ownsPlus ? String(localized: "Psst+ restored.")
                             : String(localized: "No Psst+ purchase found for this Apple Account.")
                     }
                     restoring = false
@@ -180,6 +197,94 @@ struct PsstPlusSheet: View {
     @ViewBuilder private var legalLinks: some View {
         Link("Terms of use", destination: AppConfig.termsURL).font(.footnote)
         Link("Privacy policy", destination: AppConfig.privacyURL).font(.footnote)
+    }
+}
+
+/// Psst+ for two (1.0.13, owner picks 4A 5A, 22 Dec 2026): with your own Psst+ you
+/// choose one of your people who gets it too, free, while you have it. Who can
+/// change once every 30 days (the server keeps the rule; this only explains it).
+private struct PlusShareSection: View {
+    @Environment(Purchases.self) private var purchases
+    @Environment(LiveStore.self) private var store
+    @State private var confirming: ConnectionSummary?
+    @State private var saving = false
+    @State private var failed = false
+
+    private var status: PlusStatus? { purchases.share }
+
+    /// Who has it now, if they're still one of your people.
+    private var partnerID: UUID? {
+        guard let id = status?.sharedWith?.connectionId, store.connections.contains(where: { $0.id == id }) else { return nil }
+        return id
+    }
+
+    /// While the 30 days run, who stays as it is.
+    private var lockedUntil: Date? {
+        guard let date = status?.canChangeAt, date > Date() else { return nil }
+        return date
+    }
+
+    var body: some View {
+        Section {
+            if let partner = status?.sharedWith, lockedUntil != nil {
+                LabeledContent("Also for", value: partner.name)
+            } else if lockedUntil != nil {
+                LabeledContent("Also for", value: String(localized: "No one"))
+            } else if store.connections.isEmpty {
+                Text("Invite someone to share Psst+ with them.")
+                    .foregroundStyle(.secondary)
+            } else {
+                Picker("Also for", selection: Binding(get: { partnerID }, set: { chosen in
+                    guard let chosen, chosen != partnerID,
+                          let person = store.connections.first(where: { $0.id == chosen }) else { return }
+                    confirming = person
+                })) {
+                    if partnerID == nil { Text("No one").tag(UUID?.none) }
+                    ForEach(store.orderedConnections) { person in
+                        Text(verbatim: person.otherName).tag(UUID?.some(person.id))
+                    }
+                }
+                .disabled(saving)
+                .accessibilityIdentifier("plus.share")
+            }
+        } header: {
+            Text("Psst+ for two")
+        } footer: {
+            VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+                if let date = lockedUntil {
+                    Text("You can change who once every 30 days. Next change: \(date.formatted(date: .abbreviated, time: .omitted)).")
+                } else {
+                    Text("They get Psst+ too, free, while you have it. You can change who once every 30 days.")
+                }
+                if failed { Text("Couldn't share Psst+. Try again.") }
+            }
+        }
+        .alert(Text("Share Psst+ with \(confirming?.otherName ?? "")?"),
+               isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
+               presenting: confirming) { person in
+            Button("Share") { Task { await share(with: person) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("You can change who once every 30 days.")
+        }
+        .task {
+            if let latest = try? await store.api.plusStatus() { purchases.applyShare(latest) }
+        }
+    }
+
+    private func share(with person: ConnectionSummary) async {
+        saving = true
+        failed = false
+        do {
+            let latest = try await store.api.setPlusShare(connectionID: person.id)
+            purchases.applyShare(latest)
+        } catch APIError.server(_, "too_soon") {
+            // Changed on another phone in the meantime: show when it can change.
+            if let latest = try? await store.api.plusStatus() { purchases.applyShare(latest) }
+        } catch {
+            failed = true
+        }
+        saving = false
     }
 }
 

@@ -27,8 +27,13 @@ protocol PsstAPI: AnyObject {
     func listUnseen() async throws -> [UnseenSignal]
     func ackSignals(_ ids: [UUID]) async throws
     func sendSignal(eventID: UUID, connectionID: UUID, signal: Signal) async throws -> SendResult
-    func sendDoodle(eventID: UUID, connectionID: UUID, strokes: DoodleStrokes) async throws -> SendResult
+    /// `prompt`: the daily prompt it answers (1.0.13, 1A), or nil.
+    func sendDoodle(eventID: UUID, connectionID: UUID, strokes: DoodleStrokes, prompt: Int?) async throws -> SendResult
     func latestDoodle() async throws -> LatestDoodle?
+    /// Psst+ for two (1.0.13, 4A 5A): who shares with whom, and choosing who gets yours.
+    func plusStatus() async throws -> PlusStatus
+    /// nil stops sharing. Refused unless you have your own Psst+, and at most once every 30 days.
+    func setPlusShare(connectionID: UUID?) async throws -> PlusStatus
     /// Your Psst+ word (nil or "psst" = plain Psst), and what's saved now.
     func setPsstWord(_ word: String?) async throws
     func myPsstWord() async throws -> String?
@@ -85,10 +90,14 @@ extension PsstAPI {
         throw APIError.server(status: 503, code: "feature_unavailable")
     }
     func inviteProgress() async throws -> InviteProgress? { nil }
-    func sendDoodle(eventID: UUID, connectionID: UUID, strokes: DoodleStrokes) async throws -> SendResult {
+    func sendDoodle(eventID: UUID, connectionID: UUID, strokes: DoodleStrokes, prompt: Int?) async throws -> SendResult {
         throw APIError.server(status: 503, code: "feature_unavailable")
     }
     func latestDoodle() async throws -> LatestDoodle? { nil }
+    func plusStatus() async throws -> PlusStatus { throw APIError.server(status: 503, code: "feature_unavailable") }
+    func setPlusShare(connectionID: UUID?) async throws -> PlusStatus {
+        throw APIError.server(status: 503, code: "feature_unavailable")
+    }
     func setPsstWord(_ word: String?) async throws { throw APIError.server(status: 503, code: "feature_unavailable") }
     func myPsstWord() async throws -> String? { nil }
     func weeklyRecap() async throws -> WeeklyRecap { throw APIError.server(status: 503, code: "feature_unavailable") }
@@ -274,11 +283,14 @@ final class APIClient: PsstAPI {
         let connection_id: String
         let effect_id = "doodle"
         let doodle: DoodleStrokes
+        /// Left out when nil, so older servers see the same body as before.
+        let prompt: Int?
     }
 
-    func sendDoodle(eventID: UUID, connectionID: UUID, strokes: DoodleStrokes) async throws -> SendResult {
+    func sendDoodle(eventID: UUID, connectionID: UUID, strokes: DoodleStrokes, prompt: Int?) async throws -> SendResult {
         try await authorizedRequest(path: "functions/v1/send-signal", body: DoodleBody(
-            event_id: eventID.uuidString.lowercased(), connection_id: connectionID.uuidString.lowercased(), doodle: strokes))
+            event_id: eventID.uuidString.lowercased(), connection_id: connectionID.uuidString.lowercased(), doodle: strokes,
+            prompt: prompt))
     }
 
     func latestDoodle() async throws -> LatestDoodle? {
@@ -287,6 +299,24 @@ final class APIClient: PsstAPI {
 
     func setPsstWord(_ word: String?) async throws {
         try await rpcVoid("set_psst_word", ["p_word": word ?? "psst"])
+    }
+
+    func plusStatus() async throws -> PlusStatus {
+        try await rpc("plus_status", [String: String]())
+    }
+
+    /// {"p_connection_id": "…"} or {"p_connection_id": null} to stop sharing.
+    private struct PlusShareBody: Encodable {
+        let connectionID: UUID?
+        enum CodingKeys: String, CodingKey { case connectionID = "p_connection_id" }
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(connectionID?.uuidString.lowercased(), forKey: .connectionID)
+        }
+    }
+
+    func setPlusShare(connectionID: UUID?) async throws -> PlusStatus {
+        try await rpc("set_plus_share", PlusShareBody(connectionID: connectionID))
     }
 
     func myPsstWord() async throws -> String? {

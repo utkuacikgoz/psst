@@ -102,6 +102,15 @@ final class FakeAPI: PsstAPI {
         return SendResult(id: eventID, createdAt: Date(), pushStatus: "accepted", duplicate: false,
                           sameMoment: sameMoment)
     }
+    /// Off by default: the fake server refuses doodles, as the protocol's default does.
+    var acceptsDoodles = false
+    var sentDoodlePrompts: [Int?] = []
+    func sendDoodle(eventID: UUID, connectionID: UUID, strokes: DoodleStrokes, prompt: Int?) async throws -> SendResult {
+        guard acceptsDoodles else { throw APIError.server(status: 503, code: "feature_unavailable") }
+        sentEventIDs.append(eventID)
+        sentDoodlePrompts.append(prompt)
+        return SendResult(id: eventID, createdAt: Date(), pushStatus: "accepted", duplicate: false)
+    }
     func createInvite() async throws -> CreatedInvite { CreatedInvite(code: "ABCDEFGH", expiresAt: Date()) }
     func previewInvite(code: String) async throws -> InvitePreview { InvitePreview(status: .pending, inviterName: "Ada") }
     func acceptInvite(code: String) async throws -> AcceptedInvite { AcceptedInvite(status: "accepted", connectionId: nil) }

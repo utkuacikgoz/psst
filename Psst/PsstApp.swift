@@ -6,6 +6,7 @@ struct PsstApp: App {
     @State private var exchange = LocalExchange()
     @State private var purchases = Purchases()
     @State private var personalization = Personalization()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -40,6 +41,20 @@ struct PsstApp: App {
                             try? await store.api.verifyPlus(signedTransaction: proof)
                         }
                     }
+                    // Psst+ for two (1.0.13, 4A): whether someone shares theirs with you, at
+                    // launch and on each return (and after your own purchase reaches the
+                    // server). Unknown keeps the last answer; signing out forgets it.
+                    .task(id: PlusShareCheck(account: signedInAccount(store), active: scenePhase == .active,
+                                             proof: purchases.signedTransaction)) {
+                        if store.phase == .needsName { purchases.applyShare(nil); return }
+                        guard scenePhase == .active, signedInAccount(store) != nil else { return }
+                        if purchases.signedTransaction != nil {
+                            // Give the verify-plus call above a moment to record a new purchase.
+                            try? await Task.sleep(for: .seconds(2))
+                            guard !Task.isCancelled else { return }
+                        }
+                        if let status = try? await store.api.plusStatus() { purchases.applyShare(status) }
+                    }
                     // "Offline" follows iOS's network status, not a single failed request.
                     .task {
                         for await available in NetworkWatcher.updates() {
@@ -62,6 +77,12 @@ struct PsstApp: App {
     private struct PlusProof: Hashable {
         let transaction: String?
         let account: UUID?
+    }
+
+    private struct PlusShareCheck: Hashable {
+        let account: UUID?
+        let active: Bool
+        let proof: String?
     }
 
     /// The account once onboarding has made one. Reading the phase makes this view

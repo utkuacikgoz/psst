@@ -31,6 +31,8 @@ struct UnseenSignal: Decodable, Identifiable, Equatable {
     var doodle: DoodleStrokes? = nil
     /// The sender's Psst+ word for a plain Psst ("boop"); nil = "psst".
     var word: String? = nil
+    /// The daily prompt a doodle answers (1.0.13, 2A); see DailyPrompt.numbered.
+    var prompt: Int? = nil
 
     var signal: Signal { Signal(rawValue: effectId) ?? .psst }
 }
@@ -42,6 +44,29 @@ struct LatestDoodle: Codable, Equatable {
     let senderName: String
     let createdAt: Date
     let doodle: DoodleStrokes
+    /// The daily prompt it answers (1.0.13, 2A); absent from older servers.
+    var prompt: Int? = nil
+}
+
+/// Psst+ for two (1.0.13, owner picks 4A 5A, 22 Dec 2026): plus_status(). Someone
+/// with their own Psst+ chooses one connected person who gets it too, and can
+/// change who once every 30 days.
+struct PlusStatus: Codable, Equatable {
+    struct Partner: Codable, Equatable {
+        let connectionId: UUID
+        let name: String
+    }
+    /// Your own verified purchase, as the server last saw it.
+    let own: Bool
+    /// The person sharing their Psst+ with you, or nil.
+    let sharedBy: String?
+    /// Who you share yours with, or nil.
+    let sharedWith: Partner?
+    /// When you may choose someone else; nil = now.
+    let canChangeAt: Date?
+
+    /// Shared with you: Psst+ is unlocked on this phone too.
+    var isSharedWithMe: Bool { !(sharedBy ?? "").isEmpty }
 }
 
 struct SendResult: Decodable, Equatable {

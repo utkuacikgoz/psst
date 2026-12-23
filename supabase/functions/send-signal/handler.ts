@@ -12,7 +12,7 @@ export interface SendSignalDeps {
   /** Calls public.send_signal as the caller (their JWT), so the database authorizes it. */
   sendSignal(
     authorization: string,
-    args: { p_event_id: string; p_connection_id: string; p_effect_id: string; p_doodle?: unknown },
+    args: { p_event_id: string; p_connection_id: string; p_effect_id: string; p_doodle?: unknown; p_prompt?: number },
   ): Promise<{ data: SendSignalResult | null; error: { message: string } | null; status: number }>;
   deliver(eventId: string): Promise<PushStatus>;
   /**
@@ -34,6 +34,11 @@ export const SEND_ERRORS: ReadonlySet<string> = new Set([
   "rate_limited",
 ]);
 
+/** The daily doodle prompt's number (1.0.13, 1A): a whole number from 0 to 999. */
+export function isPrompt(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 999;
+}
+
 /**
  * POST { event_id, connection_id, effect_id } with the user's bearer token.
  * 200 means the server accepted and stored the signal. push_status reports the
@@ -54,18 +59,21 @@ export async function handleSendSignal(req: Request, deps: SendSignalDeps): Prom
   } catch {
     return json({ error: "invalid_body" }, 400);
   }
-  const { event_id, connection_id, effect_id, doodle } = body ?? {};
+  const { event_id, connection_id, effect_id, doodle, prompt } = body ?? {};
   if (!isUuid(event_id) || !isUuid(connection_id) || typeof effect_id !== "string" ||
-      (doodle !== undefined && !Array.isArray(doodle))) {
+      (doodle !== undefined && !Array.isArray(doodle)) ||
+      (prompt !== undefined && prompt !== null && !isPrompt(prompt))) {
     return json({ error: "invalid_body" }, 400);
   }
 
-  // A doodle's strokes; the database checks their shape and size.
+  // A doodle's strokes; the database checks their shape and size. A doodle that
+  // answers the daily prompt (1.0.13, 1A) carries the prompt's number.
   const { data, error, status } = await deps.sendSignal(authorization, {
     p_event_id: event_id,
     p_connection_id: connection_id,
     p_effect_id: effect_id,
     ...(doodle !== undefined ? { p_doodle: doodle } : {}),
+    ...(isPrompt(prompt) ? { p_prompt: prompt } : {}),
   });
   if (error || !data) return refusal(error, status, SEND_ERRORS, "send_failed");
 

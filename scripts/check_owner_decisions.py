@@ -52,6 +52,9 @@ CHECKS = [
     ("Super Psst nudge shake on arrival (owner pick 1A, 14 Oct)", "Psst/ArrivalView.swift", r'arrival\.kind == \.superPsst \? trigger : nil'),
     ("Leaderboard podium, all time (owner pick 12 Oct; This month removed 13 Oct)", "Psst/Live/FeatureViews.swift", r'func podiumBand'),
     ("One exchange line with seen, no corner duplicate (owner pick 12 Oct)", "Psst/PersonRow.swift", r'Text\("· seen"\)'),
+    ("Daily doodle prompt: TODAY strip on home (1.0.13 pick 1A, 22 Dec)", "Psst/Live/LiveHomeView.swift", r'DailyPromptStrip\(prompt:'),
+    ("Psst+ for two: choose who also gets it (1.0.13 pick 4A, 22 Dec)", "Psst/Live/PsstPlusSheet.swift", r'PlusShareSection\(\)'),
+    ("Pay once line under Unlock (1.0.13 pick 7A, 22 Dec)", "Psst/Live/PsstPlusSheet.swift", r'Pay once\. No subscription\. No ads\.'),
 ]
 
 # One signal (owner, 25 Sep): no picker and none of the removed signals.

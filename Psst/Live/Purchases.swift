@@ -21,12 +21,30 @@ final class Purchases {
     }
 
     private(set) var product: Product?
-    private(set) var isUnlocked = false
+    /// Your own verified purchase on this Apple Account.
+    private(set) var ownsPlus = false
+    /// Psst+ for two (1.0.13, owner picks 4A 5A): who shares with whom, from the
+    /// server's plus_status(). Kept on this phone, so a Psst+ shared with you still
+    /// works offline as last known.
+    private(set) var share: PlusStatus? = nil
     private(set) var signedTransaction: String?
     private(set) var state: State = .idle
     private(set) var loadFailed = false
 
     @ObservationIgnored private var updates: Task<Void, Never>?
+    @ObservationIgnored private let defaults: UserDefaults
+
+    static let shareKey = "psst.plus.share"
+
+    /// Psst+ is unlocked: your own purchase, or someone's shared with you (4A).
+    var isUnlocked: Bool { Self.unlocks(own: ownsPlus, share: share) }
+
+    /// The person whose Psst+ you have, when it isn't your own: "Psst+ from Mia".
+    var sharedBy: String? { ownsPlus ? nil : share?.sharedBy }
+
+    nonisolated static func unlocks(own: Bool, share: PlusStatus?) -> Bool {
+        own || share?.isSharedWithMe == true
+    }
 
     /// The price to show: the App Store's, or a sample in screenshot runs.
     var displayPrice: String? { product?.displayPrice ?? Self.sampleUITestPrice }
@@ -41,11 +59,28 @@ final class Purchases {
     private static let sampleUITestPrice: String? = nil
     private static let uiTestUnlocked = false
     #endif
+    private static let isUITest = ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("-PsstUITest") }
 
-    init() {
+    /// The server's answer (launch, foreground, after a change), kept for next time.
+    /// nil forgets it (signed out, account deleted).
+    func applyShare(_ status: PlusStatus?) {
+        share = status
+        if let status, let data = try? JSONEncoder().encode(status) {
+            defaults.set(data, forKey: Self.shareKey)
+        } else {
+            defaults.removeObject(forKey: Self.shareKey)
+        }
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         if Self.uiTestUnlocked {
-            isUnlocked = true
+            ownsPlus = true
             return
+        }
+        // Screenshot runs start from nothing: a share left from a real launch never shows.
+        if !Self.isUITest, let data = defaults.data(forKey: Self.shareKey) {
+            share = try? JSONDecoder().decode(PlusStatus.self, from: data)
         }
         updates = Task { [weak self] in
             for await update in StoreKit.Transaction.updates {
@@ -122,7 +157,7 @@ final class Purchases {
             }
         }
         signedTransaction = proof
-        isUnlocked = unlocked
+        ownsPlus = unlocked
         if unlocked, case .pending = state { state = .idle }
     }
 

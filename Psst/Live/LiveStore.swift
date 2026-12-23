@@ -202,6 +202,7 @@ final class LiveStore {
         widgetTip = WidgetTipPerson(saved: defaults.string(forKey: Self.widgetTipPendingKey))
         streakSaverOffer = defaults.string(forKey: Self.streakSaverPendingKey).flatMap(UUID.init(uuidString:))
         myName = defaults.string(forKey: Self.myNameKey)
+        promptAnsweredDay = defaults.object(forKey: DailyPrompt.answeredKey) as? Int
         pinnedOrder = (defaults.stringArray(forKey: Self.pinnedOrderKey) ?? []).compactMap(UUID.init(uuidString:))
         // Show the people from last time straight away; refresh() replaces them.
         if defaults.bool(forKey: Self.profileKey),
@@ -427,6 +428,8 @@ final class LiveStore {
             if previous < 3 { offerStreakSaver(connection.id) }
             streakMoments[connection.id] = days
             noteHappyMoment()  // a streak growing past 3 days (1.0.10; was 7+)
+            // 6A: a streak reaching 7 days can bring the Psst+ for two card.
+            if days >= 7, previous < 7 { notePlusPromoMoment(connectionID: connection.id, name: connection.otherName) }
             Task { [weak self] in
                 try? await Task.sleep(for: Self.streakMomentDuration)
                 if self?.streakMoments[connection.id] == days { self?.streakMoments[connection.id] = nil }
@@ -566,7 +569,8 @@ final class LiveStore {
                     position: many ? index + 1 : nil, total: many ? senders.count : nil,
                     note: heldPsstConnections.remove(s.connectionId) == nil ? nil
                         : Self.heldNote(doodle: s.signal == .doodle, when: PersonRow.lowercasedStart(ExchangeTime.label(s.createdAt, now: now()))),
-                    word: PsstWord.shown(s.word))
+                    word: PsstWord.shown(s.word),
+                    prompt: s.signal == .doodle ? s.prompt : nil)
         }
         // "Seen" is reported when each sender's moment is actually on screen, not
         // when it's queued: three senders at once aren't all seen in the first second.
@@ -688,7 +692,12 @@ final class LiveStore {
     func notePrompted() { promptedThisVisit = true }
 
     /// Psst went to the background: the next visit may show the next one-time thing.
-    func startNewVisit() { promptedThisVisit = false }
+    func startNewVisit() {
+        promptedThisVisit = false
+        reviewRequestedThisVisit = false
+        // An unanswered card doesn't come back on a later visit: it was its one showing.
+        if plusPromo != nil, defaults.bool(forKey: Self.plusPromoKey) { plusPromo = nil }
+    }
 
     func dismissWhatsNew() {
         whatsNewSeen = true
@@ -890,8 +899,9 @@ final class LiveStore {
     /// A doodle (1A): sent like a Super Psst, with its strokes kept for a retry.
     /// nil when nothing was sent (a send to them is still going, or they're paused):
     /// the pad stays open so the drawing isn't lost. It may replace a failed send.
+    /// `prompt`: today's prompt shown on the pad (1.0.13, 1A); the doodle answers it.
     @discardableResult
-    func sendDoodle(_ connection: ConnectionSummary, strokes: DoodleStrokes) -> Task<Void, Never>? {
+    func sendDoodle(_ connection: ConnectionSummary, strokes: DoodleStrokes, prompt: Int? = nil) -> Task<Void, Never>? {
         guard !strokes.isEmpty, sendStates[connection.id] == nil || {
             switch sendStates[connection.id] {
             case .sent, .failed: return true
@@ -899,23 +909,33 @@ final class LiveStore {
             }
         }() else { return nil }
         if let until = pausedUntil[connection.id], until > now() { return nil }
-        if case .failed(let failedID, .doodle, _) = sendStates[connection.id] { doodleStrokes[failedID] = nil }
+        if case .failed(let failedID, .doodle, _) = sendStates[connection.id] {
+            doodleStrokes[failedID] = nil
+            doodlePrompts[failedID] = nil
+        }
         let eventID = UUID()
         doodleStrokes[eventID] = strokes
+        doodlePrompts[eventID] = prompt
         sendStates[connection.id] = .sending(eventID: eventID, signal: .doodle)
         return Task { await send(connectionID: connection.id, eventID: eventID, signal: .doodle) }
     }
 
     /// Strokes of doodles not yet accepted, so a retry sends the same drawing.
     @ObservationIgnored private var doodleStrokes: [UUID: DoodleStrokes] = [:]
+    /// The daily prompt each of those answers, if any (1.0.13).
+    @ObservationIgnored private var doodlePrompts: [UUID: Int] = [:]
 
     func send(connectionID: UUID, eventID: UUID, signal: Signal) async {
         sendStates[connectionID] = .sending(eventID: eventID, signal: signal)
         do {
             let result: SendResult
             if signal == .doodle, let strokes = doodleStrokes[eventID] {
-                result = try await api.sendDoodle(eventID: eventID, connectionID: connectionID, strokes: strokes)
+                let prompt = doodlePrompts[eventID]
+                result = try await api.sendDoodle(eventID: eventID, connectionID: connectionID, strokes: strokes, prompt: prompt)
                 doodleStrokes[eventID] = nil
+                doodlePrompts[eventID] = nil
+                // Answering today's prompt (to anyone) puts it away for the day (1A).
+                if let prompt, prompt == DailyPrompt.number(for: now()) { notePromptAnswered() }
             } else {
                 result = try await api.sendSignal(eventID: eventID, connectionID: connectionID, signal: signal == .doodle ? .psst : signal)
             }
@@ -957,6 +977,7 @@ final class LiveStore {
         } catch APIError.server(_, "invalid_doodle") {
             // The same strokes would fail again; never offer a retry that can't work.
             doodleStrokes[eventID] = nil
+            doodlePrompts[eventID] = nil
             sendStates[connectionID] = nil
             failedDoodle = connectionID
         } catch APIError.server(429, _) {
@@ -965,6 +986,7 @@ final class LiveStore {
             sendStates[connectionID] = .failed(eventID: eventID, signal: signal, reason: .rateLimited)
         } catch APIError.signedOut {
             doodleStrokes[eventID] = nil
+            doodlePrompts[eventID] = nil
             sendStates[connectionID] = nil
             resetLocalAccount()
         } catch {
@@ -1077,12 +1099,14 @@ final class LiveStore {
         guard !displayed.contains(payload.eventID) else { return }
         if let sender = connections.first(where: { $0.id == payload.connectionID }) {
             var drawing: DoodleStrokes?
+            var prompt: Int?
             if signal == .doodle, let latest = try? await api.latestDoodle(), latest.eventId == payload.eventID {
                 drawing = latest.doodle
+                prompt = latest.prompt
             }
             let opened = Arrival(id: payload.eventID, connectionID: sender.id, senderName: sender.otherName,
                                  kind: signal == .superPsst ? .superPsst : signal == .doodle ? .doodle : (payload.sameMoment ? .sameMoment : .signal),
-                                 doodle: drawing, word: payload.word)
+                                 doodle: drawing, word: payload.word, prompt: prompt)
             // Never cut off a moment that's on screen: the opened one plays next.
             if arrival == nil {
                 arrival = opened
@@ -1104,7 +1128,11 @@ final class LiveStore {
 
     /// The current moment finished (or was tapped): show the next sender, if any.
     func nextArrival() {
-        if arrival?.kind == .sameMoment { noteHappyMoment() }
+        if let closing = arrival, closing.kind == .sameMoment {
+            noteHappyMoment()
+            // 6A: so can a SAME MOMENT.
+            if let id = closing.connectionID { notePlusPromoMoment(connectionID: id, name: closing.senderName) }
+        }
         arrival = arrivalQueue.isEmpty ? nil : arrivalQueue.removeFirst()
     }
 
@@ -1129,6 +1157,7 @@ final class LiveStore {
     /// Home has just requested the rating prompt: remember when and in which version.
     func didRequestReview() {
         reviewDue = false
+        reviewRequestedThisVisit = true
         let time = now().timeIntervalSince1970
         let asks = (defaults.array(forKey: Self.reviewAsksKey) as? [Double] ?? []).filter { time - $0 < 365 * 86_400 }
         defaults.set(asks + [time], forKey: Self.reviewAsksKey)
@@ -1178,6 +1207,78 @@ final class LiveStore {
             }
         }
         return false
+    }
+
+    // MARK: Daily doodle prompt (1.0.13, owner picks 1A 2A 3A, 22 Dec 2026)
+
+    /// Shows the prompt in screenshot and UI test runs, which otherwise never show it.
+    static let showsPromptInUITest = ProcessInfo.processInfo.arguments.contains("-PsstUITestPrompt")
+
+    /// The day (DailyPrompt.day) today's prompt was last answered on this phone.
+    private(set) var promptAnsweredDay: Int?
+
+    /// Today's prompt while it's unanswered on this phone: home's TODAY strip and the
+    /// doodle pad show it. Never in screenshot or UI test runs unless they ask.
+    var todaysPrompt: DailyPrompt? {
+        guard !Self.isUITest || Self.showsPromptInUITest else { return nil }
+        let today = now()
+        guard promptAnsweredDay != DailyPrompt.day(for: today) else { return nil }
+        return DailyPrompt.today(today)
+    }
+
+    /// A doodle carrying today's prompt was accepted: the strip goes away until tomorrow.
+    func notePromptAnswered() {
+        DailyPrompt.markAnswered(on: now(), defaults: defaults)
+        promptAnsweredDay = DailyPrompt.day(for: now())
+    }
+
+    // MARK: Psst+ for two card (1.0.13, owner pick 6A, 22 Dec 2026)
+
+    /// Set once the card has shown (or been closed): at most once ever per install.
+    static let plusPromoKey = "psst.plus.promoShown"
+
+    /// The person of the happy moment the card names ("for you and Mia").
+    struct PlusPromo: Equatable {
+        let connectionID: UUID
+        let name: String
+    }
+
+    /// The card waiting to show on home; nil for none.
+    private(set) var plusPromo: PlusPromo?
+    /// Home keeps this current: no card for anyone with Psst+, their own or shared.
+    @ObservationIgnored var hasPlus = false
+    /// The rating prompt was requested on this visit: the card waits for a later moment.
+    @ObservationIgnored private var reviewRequestedThisVisit = false
+
+    /// Whether a happy moment may bring the card: never shown before, no Psst+, not in
+    /// screenshot runs, not when the rating prompt is (or just was) being asked, and
+    /// never on a visit that already had a one-time thing.
+    nonisolated static func plusPromoAllowed(shownBefore: Bool, hasPlus: Bool, uiTest: Bool,
+                                             ratingAsked: Bool, promptedThisVisit: Bool) -> Bool {
+        !shownBefore && !hasPlus && !uiTest && !ratingAsked && !promptedThisVisit
+    }
+
+    /// A streak reached 7 days, or a SAME MOMENT closed.
+    private func notePlusPromoMoment(connectionID: UUID, name: String) {
+        guard plusPromo == nil,
+              Self.plusPromoAllowed(shownBefore: defaults.bool(forKey: Self.plusPromoKey), hasPlus: hasPlus,
+                                    uiTest: Self.isUITest, ratingAsked: reviewDue || reviewRequestedThisVisit,
+                                    promptedThisVisit: promptedThisVisit)
+        else { return }
+        plusPromo = PlusPromo(connectionID: connectionID, name: name)
+    }
+
+    /// The card is on screen: that was its one showing.
+    func plusPromoShown() {
+        guard !defaults.bool(forKey: Self.plusPromoKey) else { return }
+        defaults.set(true, forKey: Self.plusPromoKey)
+        promptedThisVisit = true
+    }
+
+    /// See Psst+ or Not now: the card goes, for good.
+    func dismissPlusPromo() {
+        defaults.set(true, forKey: Self.plusPromoKey)
+        plusPromo = nil
     }
 
     // MARK: Account

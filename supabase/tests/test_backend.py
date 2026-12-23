@@ -221,6 +221,42 @@ class BackendTests(unittest.TestCase):
         with self.fails("invalid_doodle", 422):
             ada.rpc("send_signal", uuid.uuid4(), conn, "psst", heart)
 
+    def test_daily_prompt_rides_on_the_doodle_and_old_calls_still_work(self):
+        ada, emre = new_user("Ada"), new_user("Emre")
+        conn = connect(ada, emre)
+        heart = json.dumps([[[0.2, 0.3], [0.5, 0.8]]])
+        # Old apps: three and four arguments, exactly as before.
+        ada.rpc("send_signal", uuid.uuid4(), conn, "psst")
+        plain = uuid.uuid4()
+        ada.rpc("send_signal", plain, conn, "doodle", heart)
+        self.assertIsNone(emre.rpc("latest_doodle")["prompt"])
+        # 1.0.13: a doodle drawn for today's prompt carries its number.
+        answered = uuid.uuid4()
+        ada.rpc("send_signal", answered, conn, "doodle", heart, 17)
+        latest = emre.rpc("latest_doodle")
+        self.assertEqual((latest["event_id"], latest["prompt"]), (str(answered), 17))
+        unseen = dict(emre.rows("select id, prompt from public.list_unseen()"))
+        self.assertEqual((unseen[answered], unseen[plain]), (17, None))
+        self.assertTrue(ada.rpc("send_signal", answered, conn, "doodle", heart, 17)["duplicate"], "retry is idempotent")
+        for edge in (0, 999):
+            ada.rpc("send_signal", uuid.uuid4(), conn, "doodle", heart, edge)
+        self.assertEqual(emre.rpc("latest_doodle")["prompt"], 999)
+        for bad in (-1, 1000):
+            with self.fails("invalid_doodle", 422):
+                ada.rpc("send_signal", uuid.uuid4(), conn, "doodle", heart, bad)
+        # Only doodles keep a prompt; anything else ignores it.
+        psst = uuid.uuid4()
+        ada.rpc("send_signal", psst, conn, "psst", None, 5)
+        self.assertEqual(admin("select prompt from public.signal_events where id = %s", psst), [(None,)])
+        # Named arguments, the way the edge function (supabase-js / PostgREST) calls it.
+        for named in ("p_event_id := %s, p_connection_id := %s, p_effect_id := %s",
+                      "p_event_id := %s, p_connection_id := %s, p_effect_id := %s, p_doodle := %s::jsonb",
+                      "p_event_id := %s, p_connection_id := %s, p_effect_id := %s, p_doodle := %s::jsonb, p_prompt := %s"):
+            args = [uuid.uuid4(), conn, "psst" if "p_doodle" not in named else "doodle", heart, 3][:named.count("%s")]
+            self.assertFalse(ada.rows(f"select public.send_signal({named})", *args)[0][0]["duplicate"])
+        self.assertEqual(emre.rpc("latest_doodle")["prompt"], 3)
+        self.assertEqual(admin("select count(*) from pg_proc where proname = 'send_signal'"), [(1,)], "one function, no overloads")
+
     def test_invite_accept_creates_mutual_connection(self):
         ada, emre = new_user("Ada"), new_user("Emre")
         code = ada.rpc("create_invite")["code"]
@@ -669,10 +705,13 @@ class BackendTests(unittest.TestCase):
 
     def test_streak_counts_days_both_pssted_by_their_own_calendar(self):
         import datetime
+        import zoneinfo
         ada, emre, sam = new_user("Ada"), new_user("Emre"), new_user("Sam")
         for person in (ada, emre, sam):
             person.rpc("set_time_zone", "Europe/Istanbul")
-        today = datetime.datetime.now(datetime.timezone.utc).replace(hour=9, minute=0, second=0, microsecond=0)
+        # 9 AM today on Istanbul's calendar: after 21:00 UTC Istanbul is already on the next day.
+        istanbul = zoneinfo.ZoneInfo("Europe/Istanbul")
+        today = datetime.datetime.now(istanbul).replace(hour=9, minute=0, second=0, microsecond=0)
 
         def psst(conn, sender, recipient, days_ago):
             admin("insert into public.signal_events (id, connection_id, sender_id, recipient_id, effect_id, created_at) "
@@ -830,7 +869,8 @@ class BackendTests(unittest.TestCase):
         state = anon.rpc("widget_state", emre_token)
         latest = emre.rpc("latest_doodle")
         self.assertEqual(state["doodle"], latest, "exactly what latest_doodle gives the app")
-        self.assertEqual(set(latest), {"event_id", "connection_id", "sender_name", "created_at", "doodle"})
+        self.assertEqual(set(latest), {"event_id", "connection_id", "sender_name", "created_at", "doodle", "prompt"})
+        self.assertIsNone(latest["prompt"], "not drawn for the daily prompt")
         self.assertEqual(state["people"], [{"connection_id": ae, "last_received_at": latest["created_at"], "streak_days": 0}])
 
         # Ada's side: her own sends don't count as received; Emre's reply does, and
@@ -1215,6 +1255,85 @@ class BackendTests(unittest.TestCase):
         self.assertIsNone(service.rpc("push_targets", event)["word"])
         ada.rpc("set_psst_word", "psst")
         self.assertIsNone(ada.rpc("my_psst_word"))
+
+    def test_plus_for_two(self):
+        ada, emre, sam, kim = new_user("Ada"), new_user("Emre"), new_user("Sam"), new_user("Kim")
+        ae, as_, ek = connect(ada, emre), connect(ada, sam), connect(emre, kim)
+        nobody = {"own": False, "shared_by": None, "shared_with": None, "can_change_at": None}
+        self.assertEqual(ada.rpc("plus_status"), nobody)
+        # Only your own verified Psst+ can be shared.
+        with self.fails("plus_required", 403):
+            ada.rpc("set_plus_share", ae)
+        admin("select public.record_verified_plus(%s,%s,true)", ada.user_id, str(uuid.uuid4()))
+        self.assertTrue(ada.rpc("plus_status")["own"])
+        with self.fails("not_connected", 403):
+            ada.rpc("set_plus_share", ek)  # not Ada's connection
+        self.assertFalse(emre.rpc("super_allowance")["unlimited"])
+        # The first choice is allowed at once.
+        status = ada.rpc("set_plus_share", ae)
+        self.assertEqual(status["shared_with"], {"connection_id": ae, "name": "Emre"})
+        self.assertTrue(status["own"])
+        self.assertIsNotNone(status["can_change_at"])
+        self.assertEqual(emre.rpc("plus_status"), {**nobody, "shared_by": "Ada"})
+        self.assertTrue(emre.rpc("super_allowance")["unlimited"])
+        self.assertTrue(admin("select private.has_plus(%s)", emre.user_id)[0][0])
+        emre.rpc("set_psst_word", "boop")  # Psst+ extras work for the partner
+        for _ in range(2): emre.rpc("send_signal", uuid.uuid4(), ek, "super_psst")
+        self.assertFalse(admin("select public.plus_is_current(%s)", emre.user_id)[0][0], "not their own purchase")
+        self.assertEqual(ada.rpc("set_plus_share", ae)["shared_with"]["name"], "Emre", "choosing them again changes nothing")
+        # No chaining: Emre can't pass it on.
+        with self.fails("plus_required", 403):
+            emre.rpc("set_plus_share", ek)
+        self.assertFalse(admin("select private.has_plus(%s)", kim.user_id)[0][0])
+        # Changing who: once every 30 days.
+        with self.fails("too_soon", 409):
+            ada.rpc("set_plus_share", as_)
+        admin("update private.plus_shares set changed_at = now() - interval '31 days' where owner_id = %s", ada.user_id)
+        self.assertIsNone(ada.rpc("plus_status")["can_change_at"])
+        self.assertEqual(ada.rpc("set_plus_share", as_)["shared_with"]["name"], "Sam")
+        self.assertFalse(admin("select private.has_plus(%s)", emre.user_id)[0][0], "one person at a time")
+        self.assertTrue(sam.rpc("super_allowance")["unlimited"])
+        # Clearing is always allowed, but the 30 days still hold.
+        self.assertIsNone(ada.rpc("set_plus_share", None)["shared_with"])
+        self.assertFalse(sam.rpc("super_allowance")["unlimited"])
+        with self.fails("too_soon", 409):
+            ada.rpc("set_plus_share", ae)
+        admin("update private.plus_shares set changed_at = now() - interval '31 days' where owner_id = %s", ada.user_id)
+        ada.rpc("set_plus_share", ae)
+        # Removing the connection ends it, and a new choice is allowed at once.
+        emre.rpc("remove_connection", ae)
+        self.assertFalse(admin("select private.has_plus(%s)", emre.user_id)[0][0])
+        self.assertEqual(emre.rpc("plus_status"), nobody)
+        self.assertIsNone(ada.rpc("plus_status")["shared_with"])
+        self.assertIsNone(ada.rpc("plus_status")["can_change_at"])
+        ada.rpc("set_plus_share", as_)
+        self.assertTrue(sam.rpc("super_allowance")["unlimited"])
+        # Blocking ends it too (either side).
+        sam.rpc("block_user", ada.user_id)
+        self.assertFalse(sam.rpc("super_allowance")["unlimited"])
+        self.assertIsNone(ada.rpc("plus_status")["shared_with"])
+        # When the owner's own Psst+ ends, so does the share.
+        ae2 = connect(ada, emre)
+        ada.rpc("set_plus_share", ae2)
+        self.assertTrue(emre.rpc("super_allowance")["unlimited"])
+        admin("update private.plus_entitlements set valid_until = now() - interval '1 minute' where user_id = %s", ada.user_id)
+        self.assertFalse(emre.rpc("super_allowance")["unlimited"])
+        self.assertEqual(emre.rpc("plus_status")["shared_by"], None)
+        with self.fails("plus_required", 403):
+            emre.rpc("set_psst_word", "yo")
+        # Server-only pieces stay hidden; anon can't call anything.
+        with self.assertRaises(errors.InsufficientPrivilege):
+            ada.rows("select * from private.plus_shares")
+        with self.assertRaises(errors.InsufficientPrivilege):
+            ada.rows("select private.has_plus(%s)", ada.user_id)
+        for fn, args in (("plus_status", ()), ("set_plus_share", (ae2,))):
+            with self.assertRaises(psycopg.Error):
+                Api("anon").rpc(fn, *args)
+        # Deleting the partner's account deletes the share.
+        admin("select public.record_verified_plus(%s,%s,true)", ada.user_id, str(uuid.uuid4()))
+        admin("delete from auth.users where id = %s", emre.user_id)
+        self.assertEqual(admin("select count(*) from private.plus_shares where owner_id = %s", ada.user_id), [(0,)])
+        self.assertEqual(ada.rpc("plus_status")["can_change_at"], None)
 
     def test_connected_people_see_only_each_others_name(self):
         ada, emre = new_user("Ada"), new_user("Emre")

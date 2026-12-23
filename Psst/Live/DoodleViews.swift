@@ -32,6 +32,13 @@ struct DoodlePolaroid: View {
     let name: String
     let color: Color
     var width: CGFloat = 220
+    /// 2A (1.0.13): the daily prompt it answers, "your breakfast" → "from Mia · your breakfast".
+    var caption: String? = nil
+
+    private var line: String {
+        guard let caption else { return String(localized: "from \(name)") }
+        return String(localized: "from \(name) · \(caption)")
+    }
 
     var body: some View {
         VStack(spacing: width * 0.04) {
@@ -40,10 +47,11 @@ struct DoodlePolaroid: View {
                 .padding(width * 0.08)
                 .frame(width: width * 0.88, height: width * 0.88)
                 .background(color, in: RoundedRectangle(cornerRadius: width * 0.04))
-            Text("from \(name)")
+            Text(line)
                 .font(.psst(size: width * 0.075, weight: .bold))
                 .foregroundStyle(Color(hex: 0x241B2C))
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .lineLimit(caption == nil ? 1 : 2)
                 .minimumScaleFactor(0.6)
         }
         .padding(.top, width * 0.06)
@@ -53,7 +61,7 @@ struct DoodlePolaroid: View {
         .shadow(color: .black.opacity(0.3), radius: 10, y: 6)
         .rotationEffect(.degrees(-4))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("A doodle from \(name)")
+        .accessibilityLabel(caption.map { String(localized: "A doodle from \(name): \($0)") } ?? String(localized: "A doodle from \(name)"))
     }
 }
 
@@ -63,20 +71,28 @@ struct DoodleSheet: View {
     let title: String
     let sendTitle: String
     let color: Color
+    /// 1A (1.0.13): today's prompt, while it's unanswered: a TODAY chip above the pad and
+    /// the prompt where "Draw here" was. Sending answers it.
+    let prompt: DailyPrompt?
     /// Sends the drawing; false keeps the pad open (nothing was sent).
     let send: @MainActor (DoodleStrokes) -> Bool
 
-    init(title: String, sendTitle: String, color: Color, send: @escaping @MainActor (DoodleStrokes) -> Bool) {
+    init(title: String, sendTitle: String, color: Color, prompt: DailyPrompt? = nil,
+         send: @escaping @MainActor (DoodleStrokes) -> Bool) {
         self.title = title
         self.sendTitle = sendTitle
         self.color = color
+        self.prompt = prompt
         self.send = send
     }
 
     /// For one of your people.
+    @MainActor
     init(connection: ConnectionSummary, color: Color, store: LiveStore) {
-        self.init(title: String(localized: "To \(connection.otherName)"), sendTitle: String(localized: "SEND DOODLE"), color: color) { strokes in
-            store.sendDoodle(connection, strokes: strokes) != nil
+        let prompt = store.todaysPrompt
+        self.init(title: String(localized: "To \(connection.otherName)"), sendTitle: String(localized: "SEND DOODLE"), color: color,
+                  prompt: prompt) { strokes in
+            store.sendDoodle(connection, strokes: strokes, prompt: prompt?.number) != nil
         }
     }
 
@@ -118,6 +134,17 @@ struct DoodleSheet: View {
             .font(.psst(.body, weight: .semibold))
             .frame(minHeight: Tokens.minTouch)
 
+            if prompt != nil {
+                // 1A: the drawing answers today's prompt.
+                Text(verbatim: "\(String(localized: "TODAY")) · ✎")
+                    .font(.psst(.caption, weight: .black))
+                    .tracking(Tokens.Band.labelTracking * 2)
+                    .padding(.horizontal, Tokens.Space.m)
+                    .padding(.vertical, Tokens.Space.xs)
+                    .background(Color.black.opacity(0.2), in: Capsule())
+                    .accessibilityHidden(true)
+            }
+
             GeometryReader { geometry in
                 let side = min(geometry.size.width, geometry.size.height)
                 ZStack {
@@ -126,7 +153,15 @@ struct DoodleSheet: View {
                         .stroke(Color.white, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
                     if strokes.isEmpty && current.isEmpty {
                         // 16A: brighter, to pass 4.5:1 on every band colour.
-                        Text("Draw here").font(.psst(.headline, weight: .semibold)).foregroundStyle(Color.placeholderOnShade)
+                        Group {
+                            // 1A (1.0.13): today's prompt in place of "Draw here".
+                            if let prompt { Text(prompt.text) } else { Text("Draw here") }
+                        }
+                        .font(.psst(.headline, weight: .semibold))
+                        .foregroundStyle(Color.placeholderOnShade)
+                        .multilineTextAlignment(.center)
+                        .padding(Tokens.Space.l)
+                        .allowsHitTesting(false)
                     }
                 }
                 // 8A: at the limit a line says why the pen stopped, besides the buzz.
@@ -162,7 +197,7 @@ struct DoodleSheet: View {
                         }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityLabel("Drawing area")
+                .accessibilityLabel(prompt.map { String(localized: "Today's doodle: \($0.text)") } ?? String(localized: "Drawing area"))
                 .accessibilityHint(padHint)
                 // VoiceOver passes touches straight through, so the pad can be drawn on.
                 .accessibilityAddTraits(.allowsDirectInteraction)

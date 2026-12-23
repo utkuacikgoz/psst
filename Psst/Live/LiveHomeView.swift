@@ -179,6 +179,8 @@ struct LiveHomeView: View {
     @State private var showingWhatsNew = false
     @State private var streakSaverPerson: ConnectionSummary?
     @State private var showingWidgetTip = false
+    /// 1A (1.0.13): the TODAY strip with several people asks who the doodle is for.
+    @State private var choosingPromptPerson = false
     @ScaledMetric(relativeTo: .largeTitle) private var firstInviteTitleSize: CGFloat = 40
 
     private func loadingPeople(minHeight: CGFloat) -> some View {
@@ -208,7 +210,25 @@ struct LiveHomeView: View {
 
     private var anySheet: Bool {
         showingFeatureIntro || superPerson != nil || doodlePerson != nil || showingInvite || startingPsst || reshare != nil || enteringCode || showingSettings || managing != nil || confirming != nil || showingPlus || colouring != nil
-            || askingNotifications || showingWhatsNew || streakSaverPerson != nil
+            || askingNotifications || showingWhatsNew || streakSaverPerson != nil || choosingPromptPerson
+    }
+
+    /// 1A (1.0.13): today's prompt, under the wordmark, while it's unanswered and
+    /// there's someone to draw for.
+    private var stripPrompt: DailyPrompt? {
+        store.connections.isEmpty ? nil : store.todaysPrompt
+    }
+
+    /// One person: straight to the pad. Several: who's it for?
+    private func startPrompt() {
+        let people = store.orderedConnections
+        if people.count == 1 { doodlePerson = people.first } else if people.count > 1 { choosingPromptPerson = true }
+    }
+
+    /// 6A (1.0.13): the Psst+ for two card, once ever, when nothing else is on screen.
+    private var showsPlusPromo: Bool {
+        store.plusPromo != nil && !purchases.isUnlocked && store.hasLoadedConnections && store.arrival == nil
+            && !anySheet && !showsCoach && !showsDoodleTip && !showingWidgetTip && scenePhase == .active
     }
 
     /// 12A: the arrival's "Pick yours" chip closes the moment and opens Psst+ at the word card.
@@ -236,6 +256,9 @@ struct LiveHomeView: View {
 
             VStack(spacing: 0) {
                 header.padding(.horizontal, inset)
+                if let prompt = stripPrompt {
+                    DailyPromptStrip(prompt: prompt) { startPrompt() }
+                }
 
                 ScrollViewReader { reader in
                 ScrollView {
@@ -325,6 +348,24 @@ struct LiveHomeView: View {
                 .onChange(of: store.hasLoadedConnections) { focus(reader) }
                 .pinnedFooter(!dynamicTypeSize.isAccessibilitySize, inset: inset) { settingsButton.padding(.top, Tokens.Space.l) }
                 }
+            }
+            // 6A: near the bottom, above Settings.
+            .overlay(alignment: .bottom) {
+                ZStack {
+                    if showsPlusPromo, let promo = store.plusPromo {
+                        PlusPromoCard(name: promo.name, price: purchases.displayPrice,
+                                      onSee: {
+                                          store.dismissPlusPromo()
+                                          showingPlus = true
+                                      },
+                                      onNotNow: { store.dismissPlusPromo() })
+                            .padding(.horizontal, inset)
+                            .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? Tokens.Space.l : Tokens.Space.xxxl + Tokens.Space.xl)
+                            .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .bottom).combined(with: .opacity))
+                            .onAppear { store.plusPromoShown() }
+                    }
+                }
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: showsPlusPromo)
             }
         }
         // Behind a sheet, an arrival or the tip, VoiceOver can't reach (and tap-send) the bands.
@@ -434,6 +475,8 @@ struct LiveHomeView: View {
         .onChange(of: store.connections.map(\.id), initial: true) {
             personalization.assignUsualColors(to: store.connections.map { ($0.id, $0.otherName) })
         }
+        // 6A: no Psst+ card for anyone who has Psst+, their own or shared.
+        .onChange(of: purchases.isUnlocked, initial: true) { _, unlocked in store.hasPlus = unlocked }
         // Keep the home-screen widget's people, colours and Psst+ state current.
         .task(id: widgetSignature) {
             // Home's colours, so nobody changes colour between home and the widget (11A).
@@ -498,6 +541,12 @@ struct LiveHomeView: View {
                           onDoodle: { doodlePerson = $0 })
         .sheet(isPresented: $showingPlus, onDismiss: { plusAtWord = false }) { PsstPlusSheet(scrollToWord: plusAtWord) }
         .sheet(item: $colouring) { ColourSheet(connection: $0) }
+        // 1A (1.0.13): the TODAY strip with several people.
+        .confirmationDialog("Who's it for?", isPresented: $choosingPromptPerson, titleVisibility: .visible) {
+            ForEach(store.orderedConnections) { person in
+                Button(person.otherName) { doodlePerson = person }
+            }
+        }
     }
 
     private func sender(of arrival: Arrival) -> ConnectionSummary? {
@@ -527,6 +576,7 @@ struct LiveHomeView: View {
         askingNotifications = false
         showingWhatsNew = false
         streakSaverPerson = nil
+        choosingPromptPerson = false
     }
 
     private func showDesignPreviewIfRequested() {

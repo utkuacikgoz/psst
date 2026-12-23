@@ -157,3 +157,25 @@ Deno.test("an expired or bad token stays a 401, so the app refreshes its session
   const res = await handleSendSignal(request(BODY), d);
   assertEquals([res.status, await res.json()], [401, { error: "not_authenticated" }]);
 });
+
+Deno.test("passes a doodle's prompt number through and rejects a bad one (1.0.13, 1A)", async () => {
+  const strokes = [[[0.2, 0.3], [0.5, 0.8]]];
+  const { d, calls } = deps();
+  for (const prompt of [0, 17, 999]) {
+    assertEquals((await handleSendSignal(request({ ...BODY, effect_id: "doodle", doodle: strokes, prompt }), d)).status, 200);
+  }
+  assertEquals(calls.map((c) => (c.args as Record<string, unknown>).p_prompt), [0, 17, 999]);
+  for (const prompt of [-1, 1000, 2.5, "3", true, [1], {}]) {
+    const bad = deps();
+    const res = await handleSendSignal(request({ ...BODY, effect_id: "doodle", doodle: strokes, prompt }), bad.d);
+    assertEquals(res.status, 400, `prompt ${JSON.stringify(prompt)}`);
+    assertEquals(await res.json(), { error: "invalid_body" });
+    assertEquals(bad.calls.length, 0);
+  }
+  const without = deps();
+  await handleSendSignal(request({ ...BODY, effect_id: "doodle", doodle: strokes }), without.d);
+  await handleSendSignal(request({ ...BODY, effect_id: "doodle", doodle: strokes, prompt: null }), without.d);
+  for (const call of without.calls) {
+    assertEquals("p_prompt" in (call.args as Record<string, unknown>), false, "no prompt, no argument (old apps)");
+  }
+});

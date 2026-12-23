@@ -19,6 +19,8 @@ struct Arrival: Identifiable, Equatable {
     var note: String? = nil
     /// The sender's Psst+ word, shown where "psst" is (1A); nil = "psst".
     var word: String? = nil
+    /// The daily prompt a doodle answers (1.0.13, 2A): "from Mia · your breakfast".
+    var prompt: Int? = nil
 }
 
 /// The person's colour fills the screen for a moment, then it settles back
@@ -92,10 +94,18 @@ struct ArrivalView: View {
         switch arrival.kind {
         case .signal: countPrefix + (arrival.word.map { String(localized: "\($0) from \(name)") } ?? String(localized: "Psst from \(name)"))
         case .superPsst: countPrefix + String(localized: "Super Psst from \(name)")
-        case .doodle: countPrefix + String(localized: "\(name) drew you a doodle")
+        case .doodle: countPrefix + doodleAnnouncement
         case .joined: String(localized: "\(name) is in. You're connected.")
         case .sameMoment: String(localized: "Same moment. You and \(name) pssted each other at the same time.")
         }
+    }
+
+    /// 2A (1.0.13): a doodle for the daily prompt says what it is.
+    private var doodleAnnouncement: String {
+        guard let caption = DailyPrompt.numbered(arrival.prompt)?.caption else {
+            return String(localized: "\(name) drew you a doodle")
+        }
+        return String(localized: "A doodle from \(name): \(caption)")
     }
 
     private var hint: String {
@@ -322,7 +332,7 @@ struct ArrivalView: View {
                         // 3B: the doodle as a little polaroid.
                         if let doodle = arrival.doodle {
                             DoodlePolaroid(strokes: doodle, name: name, color: (color ?? .personBand(name)).opacity(0.85),
-                                           width: 220)
+                                           width: 220, caption: DailyPrompt.numbered(arrival.prompt)?.caption)
                         } else {
                             Text("drew you something ✎")
                                 .font(.psst(.title2, weight: .heavy))

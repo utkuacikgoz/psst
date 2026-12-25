@@ -3,9 +3,8 @@ name: Numbers
 # Daily, Linux only: the private dashboard's counts (6A). The report is encrypted
 # with scripts/metrics_public.pem before it leaves the job; only the dashboard
 # holds the private key. Nothing about the numbers is printed (public logs).
+# Scheduled runs off (owner, 25 Dec 2026): run it by hand from Actions.
 on:
-  schedule:
-    - cron: "40 0 * * *"   # after the nightly metrics snapshot (00:10 UTC)
   workflow_dispatch:
 
 permissions:

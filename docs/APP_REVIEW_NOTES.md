@@ -310,6 +310,76 @@ Privacy policy: https://psstapp.fun/privacy · Terms: https://psstapp.fun/terms 
 
 **App Privacy:** doodles are covered by the existing **User Content → Other User Content** (linked, not tracking, App Functionality); the privacy manifest now lists it too. The device's time zone is now saved on the account (streak days and the recap's Sunday 6 PM). Apple has no time-zone category and it is far coarser than "Coarse Location", so the safe declaration is **Other Data → App Functionality, linked to the user, not used for tracking**. Weekly recap and Psst links collect nothing else new: the recap is computed from Pssts already stored, and a Psst link stores only the same invite row as an invite code.
 
+## 1.0.13 (build 53)
+
+1.0.12 (build 52) is live on the App Store and is the baseline for rule 3. Visible changes: the 1.0.13 picks 1A–8A (22 Dec 2026) and the prompts and wording 1A 2A (23 Dec 2026); see DESIGN.md. What's New: owner pick A, 26 Dec 2026; its translations are flagged for a native check.
+
+**What's New in This Version:**
+
+```
+• A doodle prompt every day: draw your breakfast, your view, how today feels, and send it to your person
+• Psst+ for two: one purchase, and the person you choose gets it too
+```
+
+**What's New in This Version (tr):**
+
+```
+• Her gün bir çizim önerisi: kahvaltını, manzaranı, bugünün hissini çiz ve sevdiğine gönder
+• İki kişilik Psst+: tek satın alma, seçtiğin kişi de alır
+```
+
+**What's New in This Version (es-MX):**
+
+```
+• Una idea para dibujar cada día: tu desayuno, tu vista, cómo se siente hoy, y mándasela a tu persona
+• Psst+ para dos: un solo pago, y la persona que elijas también lo tiene
+```
+
+**What's New in This Version (de-DE):**
+
+```
+• Jeden Tag eine Zeichenidee: dein Frühstück, deine Aussicht, wie sich heute anfühlt, und schick sie deiner Person
+• Psst+ für zwei: einmal kaufen, und die Person, die du wählst, bekommt es auch
+```
+
+**What's New in This Version (ja):**
+
+```
+• 毎日の落書きお題：朝ごはん、窓からの景色、今日の気分を描いて大切な人に送ろう
+• ふたりで使えるPsst+：1回の購入で、選んだ相手も使えます
+```
+
+**What's New in This Version (pt-BR):**
+
+```
+• Um tema de desenho por dia: seu café da manhã, sua vista, como está o dia, e mande para a sua pessoa
+• Psst+ para dois: uma compra só, e a pessoa que você escolher também ganha
+```
+
+**Notes for the reviewer:**
+
+```
+Psst lets two people who have both agreed to connect send each other a one-tap "Psst". There is no login: an anonymous account is created when you enter a name.
+
+What's new in 1.0.13:
+- Daily doodle prompt: a "TODAY" strip on home shows one small drawing prompt a day (the same for everyone, e.g. "Draw your breakfast"). Tapping it opens the doodle pad for a connected person; the doodle they receive reads "from <name> · your breakfast". Free. No extra notifications.
+- Psst+ for two: someone who bought Psst+ (non-consumable "psstplus.unlock", unchanged, $2.99) can choose one connected person in Psst+ › "Psst+ for two"; that person gets the same Psst+ features at no cost while the buyer keeps theirs. The buyer can change who once every 30 days. This is like a gift of digital content to one other user: it is never resold or exchanged, and refunds go to the buyer.
+- A card on home, shown once after a 7-day streak or a SAME MOMENT, points to Psst+; "Not now" hides it for good. The Psst+ screen says "Pay once. No subscription. No ads."
+
+To try it with a real person (our team):
+1. Open the app, enter any name, and choose whether to allow notifications.
+2. On home, tap "I have a code" and enter:  {REVIEW_CODE}
+   (backup code:  {BACKUP_CODE})
+3. Tap Connect. A band for "Psst Team" appears on home.
+4. Tap the band to send a Psst. We'll psst you back within a few minutes during review hours. To try PSST BACK, add the Psst widget to the Home Screen after we've pssted you.
+
+Safety: hold any band (or Settings → People) to Remove, Block or Report. Reporting also blocks. On a doodle, ••• offers Hide doodle, Block and Report. Reports are reviewed within 24 hours; a report keeps a copy of the reported doodle for 90 days so it can be reviewed after the block. Settings → Delete account removes the account and its data immediately (reports stay, without the account, until their 90 days are up).
+
+Psst+ (in-app purchase "psstplus.unlock", non-consumable, unchanged): home → "Psst+" → Unlock, or "Redeem a code". Pssting, replies, invites, doodles, the daily prompt, two stamps, the streak saver and the small widget are free.
+
+Privacy policy: https://psstapp.fun/privacy · Terms: https://psstapp.fun/terms · Support: https://psstapp.fun/support
+```
+
 ## 1.0.12 (build 52)
 
 1.0.11 (build 51) is live on the App Store and is the baseline for rule 3. Visible changes: notification texts (picks 1B 2A 3A 4A 5A, 21 Dec 2026) and the Your week rate link (store round 3A, 20 Dec 2026); see DESIGN.md. What's New: owner pick A, 21 Dec 2026; its translations below are flagged for a native check. This release also uploads the new screenshots (one set per language) and the store text in docs/ASO.md.

@@ -41,6 +41,19 @@ final class PlusForTwoTests: XCTestCase {
         XCTAssertFalse(Purchases.unlocks(own: false, share: sharing))
     }
 
+    /// 2A (1.0.14): Psst+ shared with you offers your own; your own purchase never does.
+    func testSharedPsstPlusOffersYourOwn() {
+        XCTAssertTrue(Purchases.offersOwnPurchase(own: false, share: status(sharedBy: "Mia")))
+        XCTAssertFalse(Purchases.offersOwnPurchase(own: true, share: status(sharedBy: "Mia")), "bought: the share section instead")
+        XCTAssertFalse(Purchases.offersOwnPurchase(own: false, share: nil), "no Psst+: the usual Unlock")
+        XCTAssertFalse(Purchases.offersOwnPurchase(own: false, share: status()))
+        XCTAssertFalse(Purchases.offersOwnPurchase(own: false, share: status(sharedBy: "")))
+        let purchases = Purchases(defaults: defaults)
+        purchases.applyShare(status(sharedBy: "Mia"))
+        XCTAssertTrue(purchases.offersOwnPurchase)
+        XCTAssertEqual(purchases.sharedBy, "Mia")
+    }
+
     func testTheLastAnswerIsKeptForOfflineAndForgottenOnSignOut() {
         let purchases = Purchases(defaults: defaults)
         purchases.applyShare(status(sharedBy: "Mia"))

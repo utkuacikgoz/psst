@@ -38,6 +38,8 @@ struct InviteSheet: View {
     /// drawing kept until its link is made, so a failed try doesn't lose it.
     @State private var drawingInvite = false
     @State private var inviteDoodle: DoodleStrokes?
+    /// The daily prompt the pad showed when it was drawn (1.0.14, 3A): the link carries it.
+    @State private var inviteDoodlePrompt: Int?
     @State private var creatingDoodle = false
     @State private var doodleError: String?
     @State private var waitingIsDoodle = false
@@ -77,8 +79,12 @@ struct InviteSheet: View {
             NotificationAskCard { askingNotifications = false }
         }
         .fullScreenCover(isPresented: $drawingInvite, onDismiss: { if inviteDoodle != nil { createDoodle() } }) {
-            DoodleSheet(title: String(localized: "For someone new"), sendTitle: String(localized: "SEND AS A LINK"), color: Color(hex: 0xAC3E68)) { strokes in
+            // 3A (1.0.14): today's prompt shows here too, and the link carries it.
+            let prompt = store.todaysPrompt
+            DoodleSheet(title: String(localized: "For someone new"), sendTitle: String(localized: "SEND AS A LINK"), color: Color(hex: 0xAC3E68),
+                        prompt: prompt) { strokes in
                 inviteDoodle = strokes
+                inviteDoodlePrompt = prompt?.number
                 return true
             }
         }
@@ -345,8 +351,13 @@ struct InviteSheet: View {
         doodleError = nil
         Task {
             do {
-                let invite = try await store.api.createDoodleInvite(strokes: strokes)
+                let prompt = inviteDoodlePrompt
+                let invite = try await store.api.createDoodleInvite(strokes: strokes, prompt: prompt)
                 inviteDoodle = nil
+                inviteDoodlePrompt = nil
+                // Like a doodle to one of your people, it answers today's prompt.
+                // Only today's: a drawing started yesterday and sent now doesn't count.
+                if let prompt, prompt == DailyPrompt.number(for: Date()) { store.notePromptAnswered() }
                 let share = PsstShare(items: [PsstShare.doodleMessage, invite.link], expiresAt: invite.expiresAt, isDoodle: true)
                 unsentDoodle = share
                 psstShare = share
@@ -355,6 +366,7 @@ struct InviteSheet: View {
             } catch APIError.server(_, "invalid_doodle") {
                 // The same strokes would fail again: draw a new one.
                 inviteDoodle = nil
+                inviteDoodlePrompt = nil
                 doodleError = String(localized: "Couldn't send that drawing. Draw another?")
             } catch APIError.offline {
                 doodleError = String(localized: "You're offline. Try again once you're back online.")

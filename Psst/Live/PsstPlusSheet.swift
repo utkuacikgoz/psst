@@ -57,6 +57,9 @@ struct PsstPlusSheet: View {
                     // 4A / 5A (1.0.13): your own Psst+ also covers one person you choose.
                     if purchases.ownsPlus {
                         PlusShareSection()
+                    } else if purchases.offersOwnPurchase, let sharer = purchases.sharedBy {
+                        // 2A (1.0.14): Psst+ shared with you can become your own.
+                        ownPlusSection(sharer: sharer)
                     }
 
                     if purchases.isUnlocked {
@@ -124,29 +127,55 @@ struct PsstPlusSheet: View {
         }
     }
 
+    /// The App Store purchase: Unlock, or Get your own Psst+ (2A, 1.0.14). The same buy either way.
+    @ViewBuilder private func purchaseButton(identifier: String, title: (String) -> Text) -> some View {
+        if let price = purchases.displayPrice {
+            let label = title(price)
+            Button {
+                Task { await purchases.buy(accountID: store.api.accountID) }
+            } label: {
+                ZStack {
+                    label
+                        .opacity(purchases.state == .purchasing ? 0 : 1)
+                    if purchases.state == .purchasing { ProgressView().tint(.white) }
+                }
+                .font(.body.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: Tokens.minTouch)
+            }
+            .listRowBackground(Color.psstCanvas)
+            .disabled(purchases.state == .purchasing)
+            .accessibilityIdentifier(identifier)
+        } else if purchases.loadFailed {
+            Button("Couldn't reach the App Store. Try again.") { Task { await purchases.load() } }
+        } else {
+            HStack { Spacer(); ProgressView(); Spacer() }
+        }
+    }
+
+    /// 2A (1.0.14, owner pick 29 Dec 2026): someone shares their Psst+ with you and you
+    /// have none of your own. Buying keeps it whatever they do, and lets you share yours.
+    private func ownPlusSection(sharer: String) -> some View {
+        Section {
+            purchaseButton(identifier: "plus.getOwn") { price in Text("Get your own Psst+ · \(price)") }
+        } footer: {
+            VStack(alignment: .leading, spacing: Tokens.Space.s) {
+                switch purchases.state {
+                case .pending:
+                    Text("Waiting for approval. Psst+ unlocks by itself once it's approved.")
+                case .failed(let message):
+                    Text(message)
+                default:
+                    EmptyView()
+                }
+                Text("Keeps Psst+ for good, even if \(sharer) shares theirs with someone else. Then you can share yours too.")
+            }
+        }
+    }
+
     @ViewBuilder private var buySection: some View {
         Section {
-            if let price = purchases.displayPrice {
-                Button {
-                    Task { await purchases.buy(accountID: store.api.accountID) }
-                } label: {
-                    ZStack {
-                        Text("Unlock for \(price)")
-                            .opacity(purchases.state == .purchasing ? 0 : 1)
-                        if purchases.state == .purchasing { ProgressView().tint(.white) }
-                    }
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: Tokens.minTouch)
-                }
-                .listRowBackground(Color.psstCanvas)
-                .disabled(purchases.state == .purchasing)
-                .accessibilityIdentifier("plus.unlock")
-            } else if purchases.loadFailed {
-                Button("Couldn't reach the App Store. Try again.") { Task { await purchases.load() } }
-            } else {
-                HStack { Spacer(); ProgressView(); Spacer() }
-            }
+            purchaseButton(identifier: "plus.unlock") { price in Text("Unlock for \(price)") }
         } footer: {
             // 7A (1.0.13): right under Unlock.
             Text("Pay once. No subscription. No ads.")
@@ -207,8 +236,11 @@ private struct PlusShareSection: View {
     @Environment(Purchases.self) private var purchases
     @Environment(LiveStore.self) private var store
     @State private var confirming: ConnectionSummary?
+    /// 1A (1.0.14): asking before stopping the share with them.
+    @State private var stopping: PlusStatus.Partner?
     @State private var saving = false
     @State private var failed = false
+    @State private var stopFailed = false
 
     private var status: PlusStatus? { purchases.share }
 
@@ -247,6 +279,25 @@ private struct PlusShareSection: View {
                 .disabled(saving)
                 .accessibilityIdentifier("plus.share")
             }
+            // 1A (1.0.14, owner pick 29 Dec 2026): also while the 30 days run.
+            if let partner = status?.sharedWith {
+                Button("Stop sharing", role: .destructive) { stopping = partner }
+                    .disabled(saving)
+                    .accessibilityIdentifier("plus.stopSharing")
+                    .alert(Text("Stop sharing Psst+ with \(stopping?.name ?? partner.name)?"),
+                           isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }),
+                           presenting: stopping) { _ in
+                        Button("Stop sharing", role: .destructive) { Task { await stopSharing() } }
+                        Button("Cancel", role: .cancel) {}
+                    } message: { person in
+                        // The server keeps the 30-day clock, so the wait is the one running now.
+                        if let date = lockedUntil {
+                            Text("\(person.name) loses Psst+. You can choose someone again from \(date.formatted(date: .abbreviated, time: .omitted)).")
+                        } else {
+                            Text("\(person.name) loses Psst+.")
+                        }
+                    }
+            }
         } header: {
             Text("Psst+ for two")
         } footer: {
@@ -257,6 +308,7 @@ private struct PlusShareSection: View {
                     Text("They get Psst+ too, free, while you have it. You can change who once every 30 days.")
                 }
                 if failed { Text("Couldn't share Psst+. Try again.") }
+                if stopFailed { Text("Couldn't stop sharing. Try again.") }
             }
         }
         .alert(Text("Share Psst+ with \(confirming?.otherName ?? "")?"),
@@ -283,6 +335,20 @@ private struct PlusShareSection: View {
             if let latest = try? await store.api.plusStatus() { purchases.applyShare(latest) }
         } catch {
             failed = true
+        }
+        saving = false
+    }
+
+    /// 1A (1.0.14): nobody gets your Psst+ any more. The 30 days keep running.
+    private func stopSharing() async {
+        saving = true
+        failed = false
+        stopFailed = false
+        do {
+            let latest = try await store.api.setPlusShare(connectionID: nil)
+            purchases.applyShare(latest)
+        } catch {
+            stopFailed = true
         }
         saving = false
     }

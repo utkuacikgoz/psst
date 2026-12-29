@@ -46,6 +46,14 @@ final class Purchases {
         own || share?.isSharedWithMe == true
     }
 
+    /// 2A (1.0.14): Psst+ shared with you and none of your own, so the sheet offers
+    /// your own. Once bought, `ownsPlus` is true and the sheet shows Psst+ for two.
+    var offersOwnPurchase: Bool { Self.offersOwnPurchase(own: ownsPlus, share: share) }
+
+    nonisolated static func offersOwnPurchase(own: Bool, share: PlusStatus?) -> Bool {
+        !own && share?.isSharedWithMe == true
+    }
+
     /// The price to show: the App Store's, or a sample in screenshot runs.
     var displayPrice: String? { product?.displayPrice ?? Self.sampleUITestPrice }
 

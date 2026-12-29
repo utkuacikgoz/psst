@@ -55,6 +55,9 @@ CHECKS = [
     ("Daily doodle prompt: TODAY strip on home (1.0.13 pick 1A, 22 Dec)", "Psst/Live/LiveHomeView.swift", r'DailyPromptStrip\(prompt:'),
     ("Psst+ for two: choose who also gets it (1.0.13 pick 4A, 22 Dec)", "Psst/Live/PsstPlusSheet.swift", r'PlusShareSection\(\)'),
     ("Pay once line under Unlock (1.0.13 pick 7A, 22 Dec)", "Psst/Live/PsstPlusSheet.swift", r'Pay once\. No subscription\. No ads\.'),
+    ("Psst+ for two: Stop sharing (1.0.14 pick 1A, 29 Dec)", "Psst/Live/PsstPlusSheet.swift", r'Button\("Stop sharing", role: \.destructive\)'),
+    ("Psst+ shared with you: Get your own (1.0.14 pick 2A, 29 Dec)", "Psst/Live/PsstPlusSheet.swift", r'Get your own Psst\+ · '),
+    ("Doodle link names today's prompt (1.0.14 pick 3A, 29 Dec)", "api/psst.js", r'drew you something: \$\{escape\(caption\)\}\.'),
 ]
 
 # One signal (owner, 25 Sep): no picker and none of the removed signals.
@@ -63,8 +66,22 @@ FORBIDDEN = [
 ]
 
 
+def prompt_caption_failures():
+    """3A (1.0.14): the web's English captions are the app's, in the same order."""
+    swift = (ROOT / "Psst/Live/DailyPrompt.swift").read_text()
+    app = re.findall(r'DailyPrompt\(number: \d+, text: String\(localized: "[^"]*"\), caption: String\(localized: "([^"]*)"\)\)', swift)
+    web_file = ROOT / "api/_lib/prompt-captions.js"
+    web_text = web_file.read_text() if web_file.exists() else ""
+    block = re.search(r"const PROMPT_CAPTIONS = \[(.*?)\];", web_text, re.S)
+    web = re.findall(r'"([^"]*)"', block.group(1)) if block else []
+    if not app or app != web:
+        return [f"mismatch Daily prompt captions: api/_lib/prompt-captions.js ({len(web)}) must match "
+                f"Psst/Live/DailyPrompt.swift ({len(app)}) in order (1.0.14 pick 3A)"]
+    return []
+
+
 def main():
-    failures = []
+    failures = prompt_caption_failures()
     for decision, path, pattern in CHECKS:
         text = (ROOT / path).read_text() if (ROOT / path).exists() else ""
         if not re.search(pattern, text, re.S):

@@ -415,6 +415,57 @@ class BackendTests(unittest.TestCase):
         admin("select private.purge_expired()")
         self.assertEqual(admin("select doodle from public.invites where code = %s", expired), [(None,)])
 
+    def test_doodle_link_carries_the_daily_prompt_and_old_calls_still_work(self):
+        ada, kim, sam = new_user("Ada Lovelace"), new_user("Kim"), new_user("Sam")
+        heart = json.dumps([[[0.2, 0.3], [0.5, 0.8]]])
+        # 1.0.14 (3A): a doodle drawn for today's prompt keeps its number on the link.
+        invite = ada.rpc("create_psst_invite", heart, 17)
+        self.assertEqual((invite["doodle"], invite["prompt"]), (True, 17))
+        code = invite["code"]
+        self.assertEqual(admin("select prompt from public.invites where code = %s", code), [(17,)])
+        card = Api("anon").rpc("public_invite_card", code)
+        self.assertEqual((card["doodle"], card["prompt"], card["first_name"]), (True, 17, "Ada"))
+        self.assertNotIn("0.2", json.dumps(card), "still never the strokes")
+        self.assertEqual(kim.rpc("preview_invite", code),
+                         {"status": "pending", "kind": "psst", "inviter_name": "Ada Lovelace", "prompt": 17})
+        # Joining carries it onto their first moment, so the polaroid shows the caption.
+        result = kim.rpc("accept_invite", code)
+        self.assertTrue(result["held_psst"])
+        self.assertEqual(kim.rows("select sender_name, effect_id, prompt from public.list_unseen()"),
+                         [("Ada Lovelace", "doodle", 17)])
+        self.assertEqual(kim.rpc("latest_doodle")["prompt"], 17)
+        self.assertEqual(admin("select doodle, prompt from public.invites where code = %s", code), [(None, None)],
+                         "the link keeps no copy")
+        self.assertEqual(sam.rpc("preview_invite", code), {"status": "used", "kind": "psst", "inviter_name": None})
+        # Old apps: no arguments, or the drawing alone, exactly as before.
+        plain = ada.rpc("create_psst_invite")
+        self.assertEqual((plain["doodle"], plain["prompt"]), (False, None))
+        self.assertIsNone(Api("anon").rpc("public_invite_card", plain["code"])["prompt"])
+        self.assertNotIn("prompt", sam.rpc("preview_invite", plain["code"]), "answers as before")
+        unprompted = ada.rpc("create_psst_invite", heart)
+        self.assertEqual((unprompted["doodle"], unprompted["prompt"]), (True, None))
+        sam.rpc("accept_invite", unprompted["code"])
+        self.assertEqual(sam.rows("select effect_id, prompt from public.list_unseen()"), [("doodle", None)])
+        # Named arguments, the way PostgREST calls it.
+        for named, args, kept in (("", (), None), ("p_doodle := %s::jsonb", (heart,), None),
+                                  ("p_doodle := %s::jsonb, p_prompt := %s", (heart, 0), 0),
+                                  ("p_prompt := %s", (999,), None)):
+            made = ada.rows(f"select public.create_psst_invite({named})", *args)[0][0]
+            self.assertEqual(made["prompt"], kept, named)
+        self.assertEqual(admin("select count(*) from pg_proc where proname = 'create_psst_invite'"), [(1,)],
+                         "one function, no overloads")
+        # Only a drawing keeps a prompt; out-of-range numbers are refused.
+        self.assertIsNone(ada.rpc("create_psst_invite", None, 5)["prompt"])
+        self.assertEqual(ada.rpc("create_psst_invite", heart, 999)["prompt"], 999)
+        for bad in (-1, 1000):
+            with self.fails("invalid_doodle", 422):
+                ada.rpc("create_psst_invite", heart, bad)
+        # Cancelling drops the drawing and its prompt.
+        cancelled = ada.rpc("create_psst_invite", heart, 3)["code"]
+        ada.rpc("revoke_invite", cancelled)
+        self.assertEqual(admin("select doodle, prompt from public.invites where code = %s", cancelled), [(None, None)])
+        self.assertEqual(Api("anon").rpc("public_invite_card", cancelled), {"status": "unavailable"})
+
     def test_making_codes_never_retires_a_waiting_psst(self):
         ada = new_user("Ada")
         waiting = ada.rpc("create_psst_invite")["code"]
@@ -1334,6 +1385,45 @@ class BackendTests(unittest.TestCase):
         admin("delete from auth.users where id = %s", emre.user_id)
         self.assertEqual(admin("select count(*) from private.plus_shares where owner_id = %s", ada.user_id), [(0,)])
         self.assertEqual(ada.rpc("plus_status")["can_change_at"], None)
+
+    def test_stop_sharing_plus(self):
+        # 1.0.14 (1A): the owner stops sharing; the 30 days keep running.
+        ada, emre, sam = new_user("Ada"), new_user("Emre"), new_user("Sam")
+        ae, as_ = connect(ada, emre), connect(ada, sam)
+        admin("select public.record_verified_plus(%s,%s,true)", ada.user_id, str(uuid.uuid4()))
+        shared = ada.rpc("set_plus_share", ae)
+        clock = shared["can_change_at"]
+        self.assertIsNotNone(clock)
+        self.assertTrue(admin("select private.has_plus(%s)", emre.user_id)[0][0])
+        # Only the owner can stop it: the partner clearing touches only their own (empty) share.
+        emre.rpc("set_plus_share", None)
+        self.assertEqual(ada.rpc("plus_status")["shared_with"], {"connection_id": ae, "name": "Emre"})
+        self.assertEqual(emre.rpc("plus_status")["shared_by"], "Ada")
+        self.assertTrue(admin("select private.has_plus(%s)", emre.user_id)[0][0])
+        # The owner stops: Emre loses Psst+ at once, and the clock is the same as before.
+        stopped = ada.rpc("set_plus_share", None)
+        self.assertIsNone(stopped["shared_with"])
+        self.assertTrue(stopped["own"])
+        self.assertEqual(stopped["can_change_at"], clock, "keeps the 30-day clock")
+        self.assertFalse(admin("select private.has_plus(%s)", emre.user_id)[0][0])
+        self.assertIsNone(emre.rpc("plus_status")["shared_by"])
+        self.assertFalse(emre.rpc("super_allowance")["unlimited"])
+        with self.fails("plus_required", 403):
+            emre.rpc("set_psst_word", "yo")
+        self.assertEqual(ada.rpc("set_plus_share", None)["can_change_at"], clock, "stopping again changes nothing")
+        with self.fails("too_soon", 409):
+            ada.rpc("set_plus_share", as_)
+        with self.fails("too_soon", 409):
+            ada.rpc("set_plus_share", ae)
+        # Once the 30 days are over they can choose again.
+        admin("update private.plus_shares set changed_at = now() - interval '31 days' where owner_id = %s", ada.user_id)
+        self.assertIsNone(ada.rpc("plus_status")["can_change_at"])
+        self.assertEqual(ada.rpc("set_plus_share", as_)["shared_with"]["name"], "Sam")
+        # Stopping after the 30 days: no wait shown, and the next choice starts a new 30 days.
+        admin("update private.plus_shares set changed_at = now() - interval '31 days' where owner_id = %s", ada.user_id)
+        self.assertIsNone(ada.rpc("set_plus_share", None)["can_change_at"])
+        self.assertFalse(admin("select private.has_plus(%s)", sam.user_id)[0][0])
+        self.assertIsNotNone(ada.rpc("set_plus_share", ae)["can_change_at"])
 
     def test_connected_people_see_only_each_others_name(self):
         ada, emre = new_user("Ada"), new_user("Emre")

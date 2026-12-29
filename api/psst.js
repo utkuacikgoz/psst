@@ -6,6 +6,7 @@
 // Shared code lookup and preview tags live in _lib/invite-card.js.
 
 const { SITE, cleanCode, escape, fetchCard, firstName, cardImageURL, previewMeta } = require("./_lib/invite-card");
+const { promptCaption } = require("./_lib/prompt-captions");
 
 const STORE = "https://apps.apple.com/app/apple-store/id6815764359?pt=129413467&ct=psst-invite&mt=8";
 
@@ -20,6 +21,9 @@ function page(code, info) {
   // A Psst link holding a drawing (owner picks 2A 3A, 18 Oct 2026). The strokes
   // never leave the server before joining: the page only knows there is one.
   const doodle = pending && info.doodle === true;
+  // The daily prompt it answers (owner pick 3A, 29 Dec 2026): "Utku drew you
+  // something: your breakfast." Only the number comes from the server.
+  const caption = doodle ? promptCaption(info.prompt) : null;
   const title = gone ? "This Psst has been opened" : doodle ? `${who} drew you something` : `${who} pssted you`;
   const link = SITE + "/p/" + code;
   // Link previews (owner pick 4A): the first name in the title and a per-link card.
@@ -67,7 +71,7 @@ ${meta}
 <body class="invite">
 <main>
   <a class="wordmark" href="/">psst</a>
-  <h1>${gone ? "This Psst has been opened." : doodle ? `${who} drew you something.` : `${who} pssted you.`}</h1>
+  <h1>${gone ? "This Psst has been opened." : caption ? `${who} drew you something: ${escape(caption)}.` : doodle ? `${who} drew you something.` : `${who} pssted you.`}</h1>
   <p>${gone
     ? "Each one is for one person and lasts a week. Ask them to psst you again, or get Psst and invite them."
     : "Psst is a tiny app for the people you're close to: one tap says <em>thinking of you</em>."}</p>

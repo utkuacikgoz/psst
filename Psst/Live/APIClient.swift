@@ -40,7 +40,8 @@ protocol PsstAPI: AnyObject {
     func createInvite() async throws -> CreatedInvite
     func createPsstInvite() async throws -> CreatedInvite
     /// A Psst link that holds a drawing, sealed until they join (doodle as the invite).
-    func createDoodleInvite(strokes: DoodleStrokes) async throws -> CreatedInvite
+    /// `prompt`: the daily prompt it answers (1.0.14, 3A), or nil.
+    func createDoodleInvite(strokes: DoodleStrokes, prompt: Int?) async throws -> CreatedInvite
     func previewInvite(code: String) async throws -> InvitePreview
     func acceptInvite(code: String) async throws -> AcceptedInvite
     func removeConnection(_ id: UUID) async throws
@@ -86,7 +87,7 @@ extension PsstAPI {
     func reportAppVersion(_ version: String, build: Int) async throws {}
     func setTimeZone(_ identifier: String) async throws {}
     func createPsstInvite() async throws -> CreatedInvite { throw APIError.server(status: 503, code: "feature_unavailable") }
-    func createDoodleInvite(strokes: DoodleStrokes) async throws -> CreatedInvite {
+    func createDoodleInvite(strokes: DoodleStrokes, prompt: Int?) async throws -> CreatedInvite {
         throw APIError.server(status: 503, code: "feature_unavailable")
     }
     func inviteProgress() async throws -> InviteProgress? { nil }
@@ -332,10 +333,12 @@ final class APIClient: PsstAPI {
 
     private struct DoodleInviteBody: Encodable {
         let p_doodle: DoodleStrokes
+        /// Left out when nil, so the call is the same as before 1.0.14.
+        let p_prompt: Int?
     }
 
-    func createDoodleInvite(strokes: DoodleStrokes) async throws -> CreatedInvite {
-        try await rpc("create_psst_invite", DoodleInviteBody(p_doodle: strokes))
+    func createDoodleInvite(strokes: DoodleStrokes, prompt: Int?) async throws -> CreatedInvite {
+        try await rpc("create_psst_invite", DoodleInviteBody(p_doodle: strokes, p_prompt: prompt))
     }
 
     func previewInvite(code: String) async throws -> InvitePreview {

@@ -322,3 +322,43 @@ test("card image: doodle variant is a 1200x630 pink PNG, name from the server", 
   const unknownGlyphs = await call(card, { code: "AB12CD34", image: "doodle" });
   assert.deepEqual(someone.body, unknownGlyphs.body);
 });
+
+// Daily prompt on a doodle link (1.0.14, owner pick 3A, 29 Dec 2026).
+const { PROMPT_CAPTIONS, promptCaption } = require("../_lib/prompt-captions");
+
+test("/p/ doodle with a prompt: the heading names it, escaped", async () => {
+  answer = { ...doodle("Utku"), prompt: 0 };
+  let r = await call(psst, { code: "AB12CD34" });
+  assert.match(r.body, /<h1>Utku drew you something: your breakfast\.<\/h1>/);
+  assert.match(r.body, /<b>1 doodle from Utku<\/b>/, "the rest of the page is unchanged");
+  assert.equal(meta(r.body, "og:title"), "Utku drew you something");
+  answer = { ...doodle("Utku"), prompt: 2 };
+  r = await call(psst, { code: "AB12CD34" });
+  assert.match(r.body, /<h1>Utku drew you something: what&#39;s on your desk\.<\/h1>/);
+  answer = { ...doodle(`<i>"x'`), prompt: 59 };
+  r = await call(psst, { code: "AB12CD34" });
+  assert.match(r.body, /<h1>&lt;i&gt;&quot;x&#39; drew you something: a little thank-you\.<\/h1>/);
+});
+
+test("/p/ prompt: unknown numbers and non-doodle links keep the plain line", async () => {
+  for (const prompt of [null, undefined, -1, 60, 999, 1.5, "0", "<b>"]) {
+    answer = { ...doodle("Utku"), prompt };
+    const r = await call(psst, { code: "AB12CD34" });
+    assert.match(r.body, /<h1>Utku drew you something\.<\/h1>/, String(prompt));
+  }
+  answer = { ...pending("Utku"), prompt: 0 };
+  assert.match((await call(psst, { code: "AB12CD34" })).body, /<h1>Utku pssted you\.<\/h1>/);
+  answer = { status: "unavailable", doodle: true, prompt: 0 };
+  assert.match((await call(psst, { code: "AB12CD34" })).body, /<h1>This Psst has been opened\.<\/h1>/);
+  assert.equal(psst.page("AB12CD34", { ...doodle("Utku"), prompt: null }), psst.page("AB12CD34", doodle("Utku")));
+});
+
+test("prompt captions match the app's list, in order", () => {
+  const swift = fs.readFileSync(path.join(__dirname, "..", "..", "Psst", "Live", "DailyPrompt.swift"), "utf8");
+  const app = [...swift.matchAll(/DailyPrompt\(number: (\d+), text: String\(localized: "[^"]*"\), caption: String\(localized: "([^"]*)"\)\)/g)];
+  assert.deepEqual(app.map((m) => Number(m[1])), app.map((_, i) => i), "numbered 0, 1, 2, …");
+  assert.equal(app.length, 60);
+  assert.deepEqual(PROMPT_CAPTIONS, app.map((m) => m[2]));
+  assert.equal(promptCaption(0), "your breakfast");
+  assert.equal(promptCaption(60), null);
+});

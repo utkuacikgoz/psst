@@ -817,3 +817,17 @@ Psst/Live/DailyPrompt.swift; the short caption shows on the other person's polar
 | 58 ⚑ | Draw a book you like · a book you like | Sevdiğin bir kitabı çiz · sevdiğin bir kitap | Dibuja un libro que te gusta · un libro que te gusta | Mal ein Buch, das du magst · ein Buch, das du magst | 好きな本を描いて · 好きな本 | Desenhe um livro de que você gosta · um livro de que você gosta |
 | 59 ⚑ | Draw the best part of today · the best part of today | Bugünün en güzel anını çiz · bugünün en güzel anı | Dibuja lo mejor de hoy · lo mejor de hoy | Mal das Schönste an heute · das Schönste an heute | 今日いちばんよかったことを描いて · 今日いちばんよかったこと | Desenhe a melhor parte de hoje · a melhor parte de hoje |
 | 60 ⚑ | Draw a little thank-you · a little thank-you | Küçük bir teşekkür çiz · küçük bir teşekkür | Dibuja un pequeño gracias · un pequeño gracias | Mal ein kleines Dankeschön · ein kleines Dankeschön | ちいさな「ありがとう」を描いて · ちいさな「ありがとう」 | Desenhe um obrigado bem pequeno · um obrigadinho |
+
+## 1.0.14 Psst+ strings (owner picks 1A 2A, "Psst 1.0.14 Round" page, 29 Dec 2026)
+
+Psst/Live/PsstPlusSheet.swift: Stop sharing (1A) and Get your own Psst+ (2A). Same terms as 1.0.13's Psst+ for two ("Psst+ from %@", "Also for", "No one"); Psst+ stays Psst+. The date is iOS's abbreviated date in each language. Every row is ⚑: no native speaker has read these yet.
+
+| English | tr | es-419 | de | ja | pt-BR |
+|---|---|---|---|---|---|
+| Stop sharing ⚑ | Paylaşmayı bırak | Dejar de compartir | Nicht mehr teilen | 共有をやめる | Parar de compartilhar |
+| Stop sharing Psst+ with %@? ⚑ | Psst+ artık %@ ile paylaşılmasın mı? | ¿Dejar de compartir Psst+ con %@? | Psst+ nicht mehr mit %@ teilen? | %@とのPsst+の共有をやめますか？ | Parar de compartilhar o Psst+ com %@? |
+| %@ loses Psst+. You can choose someone again from %@. ⚑ | %1$@ artık Psst+ kullanamaz. %2$@ tarihinden itibaren yeniden birini seçebilirsin. | %1$@ pierde Psst+. Podrás elegir a alguien de nuevo a partir del %2$@. | %1$@ verliert Psst+. Ab dem %2$@ kannst du wieder jemanden auswählen. | %1$@はPsst+を使えなくなります。%2$@から、また誰かを選べます。 | %1$@ perde o Psst+. Dá para escolher alguém de novo a partir de %2$@. |
+| %@ loses Psst+. ⚑ | %@ artık Psst+ kullanamaz. | %@ pierde Psst+. | %@ verliert Psst+. | %@はPsst+を使えなくなります。 | %@ perde o Psst+. |
+| Couldn't stop sharing. Try again. ⚑ | Paylaşım durdurulamadı. Tekrar dene. | No se pudo dejar de compartir. Inténtalo de nuevo. | Teilen konnte nicht beendet werden. Versuch es nochmal. | 共有をやめられませんでした。もう一度試してください。 | Não deu para parar de compartilhar. Tente de novo. |
+| Get your own Psst+ · %@ ⚑ | Kendi Psst+'ını al · %@ | Consigue tu propio Psst+ · %@ | Eigenes Psst+ holen · %@ | 自分のPsst+を購入 · %@ | Compre seu próprio Psst+ · %@ |
+| Keeps Psst+ for good, even if %@ shares theirs with someone else. Then you can share yours too. ⚑ | %@ kendi Psst+'ını başka biriyle paylaşsa bile Psst+ hep senin olur. Sonra sen de kendininkini paylaşabilirsin. | Psst+ será tuyo para siempre, aunque %@ comparta el suyo con otra persona. Y luego podrás compartir el tuyo. | Psst+ bleibt für immer deins, auch wenn %@ es mit jemand anderem teilt. Dann kannst du deins auch teilen. | %@が別の人とPsst+を共有しても、Psst+はずっとあなたのものです。あなたも自分のPsst+を共有できるようになります。 | O Psst+ fica com você para sempre, mesmo se %@ compartilhar com outra pessoa. E aí você também pode compartilhar o seu. |

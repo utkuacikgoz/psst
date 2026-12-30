@@ -1341,6 +1341,7 @@ final class LiveStore {
         connectionsLoadFailed = false
         phase = .needsName
         // No names left behind on the Home Screen or Lock Screen.
+        WidgetBridge.forgetWidgetState()
         WidgetBridge.publish([], unlocked: false, everyone: [])
         WidgetBridge.publishDoodle(nil)
         WidgetReadToken.clear()

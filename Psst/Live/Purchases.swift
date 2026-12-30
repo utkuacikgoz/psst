@@ -87,6 +87,7 @@ final class Purchases {
             return
         }
         // Screenshot runs start from nothing: a share left from a real launch never shows.
+        // Accepted risk (owner, 30 Dec 2026): this cached flag is editable only on a jailbroken phone and unlocks on-device extras only.
         if !Self.isUITest, let data = defaults.data(forKey: Self.shareKey) {
             share = try? JSONDecoder().decode(PlusStatus.self, from: data)
         }

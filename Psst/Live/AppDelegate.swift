@@ -20,10 +20,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         #endif
         guard let config = AppConfig.live else { return true }
         store = LiveStore(api: APIClient(config: config))
+        // The widget's read token moves from the App Group to the shared Keychain (30 Dec 2026).
+        WidgetReadToken.migrateIfNeeded()
 
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        let sendBack = UNNotificationAction(identifier: Self.sendBackAction, title: String(localized: "Psst back"), options: [])
+        // Face ID or the passcode first, like the widget and Control Center button
+        // (requiresAuthentication): nobody can psst back from a locked phone.
+        let sendBack = UNNotificationAction(identifier: Self.sendBackAction, title: String(localized: "Psst back"),
+                                            options: [.authenticationRequired])
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.signalCategory, actions: [sendBack], intentIdentifiers: [])
         ])

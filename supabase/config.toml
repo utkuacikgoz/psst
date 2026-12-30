@@ -33,3 +33,8 @@ verify_jwt = true
 # Called hourly by pg_cron with a secret from the vault, not a user's token.
 [functions.weekly-recap]
 verify_jwt = false
+
+# Called by Apple (App Store Server Notifications V2): no user token; the function
+# checks Apple's signature instead.
+[functions.app-store-notifications]
+verify_jwt = false

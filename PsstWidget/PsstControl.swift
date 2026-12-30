@@ -293,10 +293,28 @@ enum PsstSender {
     }
 
     /// The read token the app registered for this account (WidgetReadToken in the app).
+    /// Since 30 Dec 2026 it's in the shared Keychain; for one release the widget still
+    /// reads the App Group copy an older app keeps there.
     private static var readToken: String? {
         guard let group = info["PSSTAppGroup"] as? String, let defaults = UserDefaults(suiteName: group),
-              defaults.string(forKey: "psst.widget.readToken.account") != nil,
-              let token = defaults.string(forKey: "psst.widget.readToken"), !token.isEmpty else { return nil }
+              defaults.string(forKey: "psst.widget.readToken.account") != nil else { return nil }
+        if let token = keychainReadToken { return token }
+        guard let token = defaults.string(forKey: "psst.widget.readToken"), !token.isEmpty else { return nil }
+        return token
+    }
+
+    /// The same item as KeychainWidgetTokenVault in the app (service and account must match).
+    private static var keychainReadToken: String? {
+        guard let group = info["PSSTKeychainGroup"] as? String, !group.isEmpty, !group.contains("$(") else { return nil }
+        let lookup: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                     kSecAttrService as String: "app.psst.widget",
+                                     kSecAttrAccount as String: "readToken",
+                                     kSecAttrAccessGroup as String: group,
+                                     kSecReturnData as String: true,
+                                     kSecMatchLimit as String: kSecMatchLimitOne]
+        var result: AnyObject?
+        guard SecItemCopyMatching(lookup as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data, let token = String(data: data, encoding: .utf8), !token.isEmpty else { return nil }
         return token
     }
 

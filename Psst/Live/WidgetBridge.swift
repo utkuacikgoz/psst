@@ -110,6 +110,20 @@ enum WidgetBridge {
     static func everyone(from connections: [ConnectionSummary], colorHex: (UUID, String) -> UInt32) -> [Person] {
         connections.map { person($0, colorHex: colorHex) }
     }
+
+    /// What the widget and Control Center button save themselves about the people
+    /// you psst: the doodle the widget last showed (a name and strokes), each pill's
+    /// and the button's last result, the button's pauses, and the doodle you hid.
+    static let widgetOwnKeys = ["psst.widget.back.shownDoodle", "psst.widget.backStatus",
+                                "psst.control.status", "psst.control.pausedUntil", hiddenDoodleKey]
+
+    /// Signed out or account deleted (30 Dec 2026): none of it stays behind.
+    static func forgetWidgetState(in store: UserDefaults? = nil) {
+        guard let defaults = store ?? Self.defaults else { return }
+        for key in widgetOwnKeys { defaults.removeObject(forKey: key) }
+        WidgetCenter.shared.reloadAllTimelines()
+        if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
+    }
 }
 
 /// Widget taps arrive as psst://psst/<connection id>?t=<token> and psst://plus.
@@ -151,12 +165,70 @@ enum WidgetLink {
     }
 }
 
+/// Where the widget's read token is kept (30 Dec 2026): the Keychain group shared with
+/// the widget, readable after first unlock and never in backups or on another phone.
+/// Tests use an in-memory stand-in.
+protocol WidgetTokenVault {
+    func read() -> String?
+    @discardableResult func write(_ token: String) -> Bool
+    func delete()
+}
+
+struct KeychainWidgetTokenVault: WidgetTokenVault {
+    /// Must match PsstSender.keychainReadToken in PsstWidget/PsstControl.swift.
+    static let service = "app.psst.widget"
+    static let account = "readToken"
+
+    /// The session's shared group; nil (an unsigned build) uses the app's default group.
+    var group: String? = KeychainSessionStore.configuredGroup
+
+    private var query: [String: Any] {
+        var match: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: Self.service,
+            kSecAttrAccount as String: Self.account,
+        ]
+        if let group { match[kSecAttrAccessGroup as String] = group }
+        return match
+    }
+
+    func read() -> String? {
+        var lookup = query
+        lookup[kSecReturnData as String] = true
+        lookup[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: AnyObject?
+        guard SecItemCopyMatching(lookup as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data, let token = String(data: data, encoding: .utf8), !token.isEmpty
+        else { return nil }
+        return token
+    }
+
+    /// Updates in place, or adds it. False before first unlock, when it can't be written.
+    @discardableResult
+    func write(_ token: String) -> Bool {
+        let data = Data(token.utf8)
+        let status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        guard status == errSecItemNotFound else { return status == errSecSuccess }
+        var item = query
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+    }
+
+    func delete() {
+        SecItemDelete(query as CFDictionary)
+    }
+}
+
 /// The widget's read pass (1.0.9): a random token only this install's app and widget
 /// know, registered for your account, so the widget can read widget_state (its doodle,
 /// streaks and when each person last pssted you) while the app is closed, without
-/// ever needing your session.
+/// ever needing your session. The token is in the shared Keychain (WidgetTokenVault);
+/// which account it's registered for stays in the App Group.
 @MainActor
 enum WidgetReadToken {
+    /// Where 1.0.9–1.0.13 kept the token, in the App Group. Moved to the Keychain at
+    /// launch; the widget still reads it here for one release.
     static let tokenKey = "psst.widget.readToken"
     /// The account the server has the token for; nil until it's registered.
     static let accountKey = "psst.widget.readToken.account"
@@ -171,32 +243,48 @@ enum WidgetReadToken {
             .replacingOccurrences(of: "=", with: "")
     }
 
+    /// Moves a token an older app left in the App Group into the Keychain. The old copy
+    /// goes only once the Keychain has it (it can't be written before first unlock),
+    /// and it wins over one already there: only an older app still writes it.
+    static func migrateIfNeeded(from store: UserDefaults? = nil,
+                                to vault: WidgetTokenVault = KeychainWidgetTokenVault()) {
+        guard let defaults = store ?? WidgetBridge.defaults, let old = defaults.string(forKey: tokenKey) else { return }
+        if old.isEmpty || vault.write(old) {
+            defaults.removeObject(forKey: tokenKey)
+        }
+    }
+
     /// Makes the token if there isn't one (or it belongs to another account) and
     /// registers it, unless the server already has it. A failure is tried again
     /// on a later launch.
-    static func register(for account: UUID, api: PsstAPI, in store: UserDefaults? = nil) async {
+    static func register(for account: UUID, api: PsstAPI, in store: UserDefaults? = nil,
+                         vault: WidgetTokenVault = KeychainWidgetTokenVault()) async {
         guard let defaults = store ?? WidgetBridge.defaults else { return }
+        migrateIfNeeded(from: defaults, to: vault)
         let registeredFor = defaults.string(forKey: accountKey)
-        if registeredFor == account.uuidString, defaults.string(forKey: tokenKey) != nil { return }
-        if registeredFor != nil || defaults.string(forKey: tokenKey) == nil {
+        if registeredFor == account.uuidString, vault.read() != nil { return }
+        if registeredFor != nil || vault.read() == nil {
             guard let fresh = make() else { return }
-            defaults.set(fresh, forKey: tokenKey)
+            // Unregistered first, so the widget never pairs the new token with the old account.
             defaults.removeObject(forKey: accountKey)
+            guard vault.write(fresh) else { return }
         }
-        guard let token = defaults.string(forKey: tokenKey) else { return }
+        guard let token = vault.read() else { return }
         do {
             try await api.registerWidgetToken(token)
         } catch {
             return
         }
         // Signed out, or a new token, while it was on its way: leave it for next time.
-        guard api.accountID == account, defaults.string(forKey: tokenKey) == token else { return }
+        guard api.accountID == account, vault.read() == token else { return }
         defaults.set(account.uuidString, forKey: accountKey)
         WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// Signed out or account deleted: the widget goes back to what the app saves.
-    static func clear(in store: UserDefaults? = nil) {
+    /// Clears the Keychain copy and any App Group copy an older app left.
+    static func clear(in store: UserDefaults? = nil, vault: WidgetTokenVault = KeychainWidgetTokenVault()) {
+        vault.delete()
         guard let defaults = store ?? WidgetBridge.defaults else { return }
         defaults.removeObject(forKey: tokenKey)
         defaults.removeObject(forKey: accountKey)

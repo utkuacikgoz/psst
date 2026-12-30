@@ -1351,11 +1351,21 @@ class BackendTests(unittest.TestCase):
             ada.rpc("set_plus_share", ae)
         admin("update private.plus_shares set changed_at = now() - interval '31 days' where owner_id = %s", ada.user_id)
         ada.rpc("set_plus_share", ae)
-        # Removing the connection ends it, and a new choice is allowed at once.
+        # Removing the connection ends it; the 30 days still hold (security fixes, 30 Dec
+        # 2026: removing and re-adding someone no longer skips them).
         emre.rpc("remove_connection", ae)
         self.assertFalse(admin("select private.has_plus(%s)", emre.user_id)[0][0])
         self.assertEqual(emre.rpc("plus_status"), nobody)
         self.assertIsNone(ada.rpc("plus_status")["shared_with"])
+        self.assertIsNotNone(ada.rpc("plus_status")["can_change_at"])
+        with self.fails("too_soon", 409):
+            ada.rpc("set_plus_share", as_)
+        readded = connect(ada, emre)
+        with self.fails("too_soon", 409):
+            ada.rpc("set_plus_share", readded)
+        self.assertFalse(admin("select private.has_plus(%s)", emre.user_id)[0][0])
+        emre.rpc("remove_connection", readded)
+        admin("update private.plus_shares set changed_at = now() - interval '31 days' where owner_id = %s", ada.user_id)
         self.assertIsNone(ada.rpc("plus_status")["can_change_at"])
         ada.rpc("set_plus_share", as_)
         self.assertTrue(sam.rpc("super_allowance")["unlimited"])
@@ -1365,6 +1375,7 @@ class BackendTests(unittest.TestCase):
         self.assertIsNone(ada.rpc("plus_status")["shared_with"])
         # When the owner's own Psst+ ends, so does the share.
         ae2 = connect(ada, emre)
+        admin("update private.plus_shares set changed_at = now() - interval '31 days' where owner_id = %s", ada.user_id)
         ada.rpc("set_plus_share", ae2)
         self.assertTrue(emre.rpc("super_allowance")["unlimited"])
         admin("update private.plus_entitlements set valid_until = now() - interval '1 minute' where user_id = %s", ada.user_id)
@@ -1802,6 +1813,140 @@ class BackendTests(unittest.TestCase):
         kinds = {t["code"]: t["kind"] for t in Api("service_role").rpc("invite_reminder_targets")
                  if t["user_id"] == str(ada.user_id)}
         self.assertEqual(kinds, {plain: "psst", doodle: "doodle"})
+
+    # Security fixes (30 Dec 2026) -------------------------------------------
+
+    def test_sandbox_plus_lasts_a_day_and_its_share_with_it(self):
+        ada, emre = new_user("Ada"), new_user("Emre")
+        ae = connect(ada, emre)
+        sandbox = str(uuid.uuid4())
+        admin("select public.record_verified_plus(%s,%s,true,'Sandbox')", ada.user_id, sandbox)
+        (environment, hours), = admin("select environment, extract(epoch from valid_until - now()) / 3600 "
+                                      "from private.plus_entitlements where user_id = %s", ada.user_id)
+        self.assertEqual(environment, "Sandbox")
+        self.assertTrue(23.9 < hours <= 24, hours)
+        self.assertTrue(ada.rpc("super_allowance")["unlimited"], "App Review still gets Psst+")
+        self.assertTrue(ada.rpc("plus_status")["own"])
+        self.assertTrue(admin("select public.plus_is_current(%s)", ada.user_id)[0][0])
+        # App Review buys in Sandbox, so it can try Psst+ for two; the share lasts as long
+        # as the 24-hour entitlement does.
+        ada.rpc("set_plus_share", ae)
+        self.assertTrue(admin("select private.has_plus(%s)", emre.user_id)[0][0])
+        admin("update private.plus_entitlements set valid_until = now() - interval '1 second' where user_id = %s", ada.user_id)
+        self.assertFalse(admin("select private.has_plus(%s)", emre.user_id)[0][0])
+        admin("delete from private.plus_shares where owner_id = %s", ada.user_id)
+        # The three-argument call still works and means Production: 30 days, shareable.
+        production = str(uuid.uuid4())
+        admin("select public.record_verified_plus(%s,%s,true)", ada.user_id, production)
+        (environment, days), = admin("select environment, extract(epoch from valid_until - now()) / 86400 "
+                                     "from private.plus_entitlements where user_id = %s", ada.user_id)
+        self.assertEqual(environment, "Production")
+        self.assertTrue(29.9 < days <= 30, days)
+        ada.rpc("set_plus_share", ae)
+        self.assertTrue(admin("select private.has_plus(%s)", emre.user_id)[0][0])
+        with self.fails("invalid_environment", 422):
+            admin("select public.record_verified_plus(%s,%s,true,'Xcode')", ada.user_id, sandbox)
+        with self.assertRaises(errors.InsufficientPrivilege):
+            ada.rpc("record_verified_plus", ada.user_id, sandbox, True, "Production")
+
+    def test_refund_notification_ends_the_purchase_everywhere(self):
+        a, b, c = new_user("A"), new_user("B"), new_user("C")
+        original = str(uuid.uuid4())
+        for person in (a, b):
+            admin("select public.record_verified_plus(%s,%s,true)", person.user_id, original)
+        admin("select public.record_verified_plus(%s,%s,true)", c.user_id, str(uuid.uuid4()))
+        service = Api("service_role")
+        self.assertEqual(service.rpc("revoke_verified_plus", original), 2)
+        self.assertFalse(a.rpc("super_allowance")["unlimited"])
+        self.assertFalse(b.rpc("super_allowance")["unlimited"])
+        self.assertTrue(c.rpc("super_allowance")["unlimited"], "other purchases are untouched")
+        self.assertFalse(admin("select public.plus_is_current(%s)", a.user_id)[0][0], "verify-plus asks Apple again")
+        self.assertEqual(service.rpc("revoke_verified_plus", "unknown"), 0)
+        for caller in (a, Api("anon")):
+            with self.assertRaises(errors.InsufficientPrivilege):
+                caller.rpc("revoke_verified_plus", original)
+
+    def test_invite_card_guessing_is_limited_globally(self):
+        import datetime
+        import time
+        while datetime.datetime.now(datetime.timezone.utc).second >= 50:
+            time.sleep(1)  # the whole check runs within one UTC minute
+        anon = Api("anon")
+        code = new_user("Ada").rpc("create_psst_invite")["code"]
+        admin("delete from private.invite_card_misses")
+        self.assertEqual(anon.rpc("public_invite_card", code)["status"], "pending")
+        self.assertEqual(admin("select count(*) from private.invite_card_misses"), [(0,)], "a found code isn't counted")
+        for _ in range(3):
+            self.assertEqual(anon.rpc("public_invite_card", "ZZZZZZZZ"), {"status": "unavailable"})
+        self.assertEqual(admin("select misses from private.invite_card_misses"), [(3,)])
+        admin("update private.invite_card_misses set misses = 299")
+        self.assertEqual(anon.rpc("public_invite_card", code)["status"], "pending", "still under the limit")
+        anon.rpc("public_invite_card", "ZZZZZZZZ")
+        # 300 misses this minute: every code is unavailable, good ones too, and no name shows.
+        self.assertEqual(anon.rpc("public_invite_card", code), {"status": "unavailable"})
+        self.assertEqual(anon.rpc("public_invite_card", "ZZZZZZZZ"), {"status": "unavailable"})
+        # The next minute starts again; old minutes are cleaned up.
+        admin("update private.invite_card_misses set window_start = window_start - interval '1 hour'")
+        self.assertEqual(anon.rpc("public_invite_card", code)["status"], "pending")
+        anon.rpc("public_invite_card", "ZZZZZZZZ")
+        self.assertEqual(admin("select misses from private.invite_card_misses"), [(1,)])
+        with self.assertRaises(errors.InsufficientPrivilege):
+            anon.rows("select * from private.invite_card_misses")
+
+    def test_purchase_failures_are_capped_per_account(self):
+        service = Api("service_role")
+        ada, emre = new_user("Ada"), new_user("Emre")
+        admin("delete from private.purchase_failures")
+        for i in range(25):
+            service.rpc("log_purchase_failure", "verify Production", f"ada {i}", ada.user_id)
+        service.rpc("log_purchase_failure", "verify Production", "emre", emre.user_id)
+        service.rpc("log_purchase_failure", "config", "no account")  # the old two-argument call
+        counts = dict(admin("select coalesce(user_id::text, '-'), count(*) from private.purchase_failures group by 1"))
+        self.assertEqual(counts, {str(ada.user_id): 20, str(emre.user_id): 1, "-": 1})
+        admin("update private.purchase_failures set at = now() - interval '61 minutes' where user_id = %s", ada.user_id)
+        service.rpc("log_purchase_failure", "verify Production", "ada later", ada.user_id)
+        # diagnose-purchases reads the same three columns, never the account.
+        rows = service.rows("select * from public.recent_purchase_failures()")
+        self.assertEqual([r[1:] for r in rows[:2]], [("verify Production", "ada later"), ("config", "no account")])
+        self.assertEqual(len(rows[0]), 3)
+        admin("delete from auth.users where id = %s", emre.user_id)
+        self.assertEqual(admin("select count(*) from private.purchase_failures where reason = 'emre' and user_id is null"),
+                         [(1,)], "the line stays, the account goes")
+        with self.assertRaises(errors.InsufficientPrivilege):
+            ada.rpc("log_purchase_failure", "x", "y", ada.user_id)
+
+    def test_report_and_block_need_a_link(self):
+        ada, emre, zed = new_user("Ada"), new_user("Emre"), new_user("Zed")
+        # A stranger can't report or block anyone by id.
+        with self.fails("invalid_user", 422):
+            zed.rpc("report_user", ada.user_id)
+        with self.fails("invalid_user", 422):
+            zed.rpc("block_user", ada.user_id)
+        self.assertEqual(admin("select count(*) from public.reports where reporter_id = %s", zed.user_id), [(0,)])
+        self.assertEqual(admin("select count(*) from public.blocks where blocker_id = %s", zed.user_id), [(0,)])
+        # Connected: report from a band works (and blocks).
+        conn = connect(ada, emre)
+        ada.rpc("send_signal", event := uuid.uuid4(), conn, "doodle", json.dumps([[[0.1, 0.1]]]))
+        self.assertTrue(admin("select private.linked(%s, %s)", emre.user_id, ada.user_id)[0][0])
+        emre.rpc("report_user", ada.user_id, event)
+        self.assertEqual(admin("select event_id from public.reports where reporter_id = %s", emre.user_id), [(event,)])
+        # After blocking: blocking again and reporting still work (the block is the link).
+        emre.rpc("block_user", ada.user_id)
+        admin("delete from public.reports where reporter_id = %s", emre.user_id)
+        emre.rpc("report_user", ada.user_id)
+        self.assertEqual(admin("select count(*) from public.reports where reporter_id = %s", emre.user_id), [(1,)])
+        # The blocked person has no link back once the connection and its Pssts are gone.
+        with self.fails("invalid_user", 422):
+            ada.rpc("report_user", emre.user_id)
+        with self.fails("invalid_user", 422):
+            ada.rpc("block_user", emre.user_id)
+        # A removed connection leaves no link either.
+        sam = new_user("Sam")
+        sam.rpc("remove_connection", connect(ada, sam))
+        with self.fails("invalid_user", 422):
+            sam.rpc("block_user", ada.user_id)
+        with self.assertRaises(errors.InsufficientPrivilege):
+            ada.rows("select private.linked(%s, %s)", ada.user_id, emre.user_id)
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

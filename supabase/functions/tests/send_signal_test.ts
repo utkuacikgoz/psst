@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { handleSendSignal, SendSignalDeps } from "../send-signal/handler.ts";
+import { PushStatus } from "../_shared/deliver.ts";
 
 const BODY = {
   event_id: "11111111-1111-4111-8111-111111111111",
@@ -177,5 +178,41 @@ Deno.test("passes a doodle's prompt number through and rejects a bad one (1.0.13
   await handleSendSignal(request({ ...BODY, effect_id: "doodle", doodle: strokes, prompt: null }), without.d);
   for (const call of without.calls) {
     assertEquals("p_prompt" in (call.args as Record<string, unknown>), false, "no prompt, no argument (old apps)");
+  }
+});
+
+Deno.test("a repeated event id returns the stored result and re-pushes only a failed or never-tried push", async () => {
+  const created = "2026-09-24T00:00:00Z";
+  const at = (seconds: number) => Date.parse(created) + seconds * 1000;
+  const cases: [string, number, boolean][] = [
+    ["accepted", 3600, false],
+    ["no_devices", 3600, false],
+    ["pending", 5, false], // the first request's hand-off is still running
+    ["pending", 60, true], // never attempted
+    ["failed", 5, true],
+  ];
+  for (const [stored, seconds, expectPush] of cases) {
+    for (const background of [false, true]) {
+      let pushes = 0;
+      const { d } = deps({
+        sendSignal: () => Promise.resolve({
+          data: { id: BODY.event_id, created_at: created, push_status: stored as PushStatus, duplicate: true },
+          error: null,
+          status: 200,
+        }),
+        deliver: () => {
+          pushes++;
+          return Promise.resolve("accepted");
+        },
+        background: background ? (work) => void work : undefined,
+        now: () => at(seconds),
+      });
+      const res = await handleSendSignal(request(BODY), d);
+      assertEquals(res.status, 200);
+      const body = await res.json();
+      assertEquals(body.duplicate, true);
+      assertEquals(pushes, expectPush ? 1 : 0, `${stored} after ${seconds}s (background ${background})`);
+      if (!expectPush) assertEquals(body.push_status, stored, "the stored result");
+    }
   }
 });

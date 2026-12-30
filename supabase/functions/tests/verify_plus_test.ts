@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { handleVerifyPlus, VerifyPlusDeps } from "../verify-plus/handler.ts";
+import { handleVerifyPlus, VerifiedPurchase, VerifyPlusDeps } from "../verify-plus/handler.ts";
 const user = "11111111-1111-4111-8111-111111111111";
 function request(body: unknown = {signed_transaction:"header.payload.signature"}) {
   return new Request("https://example.test", {method:"POST",headers:{authorization:"Bearer caller"},body:JSON.stringify(body)});
@@ -34,4 +34,14 @@ Deno.test("a valid purchase unlocks; a failed write is temporary, not a conflict
 Deno.test("unauthenticated or malformed requests cannot verify or unlock",async()=> {
   assertEquals((await handleVerifyPlus(request(),deps({authenticate:()=>Promise.resolve(null)}))).status,401);
   assertEquals((await handleVerifyPlus(request({signed_transaction:true}),deps())).status,400);
+});
+
+Deno.test("the account is passed to verification (failure logs are capped per account) and the environment is recorded", async () => {
+  let verifiedFor = "", recorded: VerifiedPurchase | undefined;
+  const response = await handleVerifyPlus(request(), deps({
+    verify: (_proof, userId) => { verifiedFor = userId; return Promise.resolve({ originalTransactionId: "tx", active: true, environment: "Sandbox" }); },
+    record: (_user, purchase) => { recorded = purchase; return Promise.resolve(); },
+  }));
+  assertEquals(response.status, 204);
+  assertEquals([verifiedFor, recorded?.environment], [user, "Sandbox"]);
 });

@@ -13,14 +13,14 @@ Deno.serve((req) => handleVerifyPlus(req, {
     const { data: { user }, error } = await caller.auth.getUser();
     return error ? null : user?.id ?? null;
   },
-  async verify(proof) {
+  async verify(proof, userId) {
     // Fail closed unless explicitly configured. In Production, Apple's guidance is
     // to check Production first and then Sandbox: TestFlight and App Review buy in
     // Sandbox with the same production build. Sandbox purchases need a tester
     // account on this app's team, so this opens nothing to the public.
     const env = Deno.env.get("APP_STORE_ENVIRONMENT");
     if (env !== "Sandbox" && env !== "Production") {
-      await logFailure("config", "APP_STORE_ENVIRONMENT not set");
+      await logFailure(userId, "config", "APP_STORE_ENVIRONMENT not set");
       throw new Error("Not configured");
     }
     const order: AppleEnvironment[] = env === "Production" ? ["Production", "Sandbox"] : ["Sandbox"];
@@ -29,7 +29,7 @@ Deno.serve((req) => handleVerifyPlus(req, {
       try {
         return await verifyIn(environment, proof);
       } catch (error) {
-        await logFailure(`verify ${environment}`, describe(error));
+        await logFailure(userId, `verify ${environment}`, describe(error));
         lastError = error;
       }
     }
@@ -42,9 +42,10 @@ Deno.serve((req) => handleVerifyPlus(req, {
   async record(userId, purchase) {
     const { error } = await service.rpc("record_verified_plus", {
       p_user_id: userId, p_original_id: purchase.originalTransactionId, p_active: purchase.active,
+      p_environment: purchase.environment ?? "Production",
     });
     if (error) {
-      await logFailure("record", `${error.code ?? ""} ${error.message}`);
+      await logFailure(userId, "record", `${error.code ?? ""} ${error.message}`);
       throw new Error("Record refused");
     }
   },
@@ -70,14 +71,17 @@ async function verifyIn(environment: AppleEnvironment, proof: string) {
   }
   return { originalTransactionId: latest.originalTransactionId,
     appAccountToken: latest.appAccountToken,
-    active: latest.revocationDate === undefined };
+    active: latest.revocationDate === undefined, environment };
 }
 
-/** The reason only, never the proof or a key: read back by the diagnose-purchases workflow. */
-async function logFailure(stage: string, reason: string) {
+/**
+ * The reason only, never the proof or a key: read back by the diagnose-purchases
+ * workflow. The account id only limits how many lines one account can add (20 an hour).
+ */
+async function logFailure(userId: string, stage: string, reason: string) {
   console.error("verify-plus failed", stage, reason);
   try {
-    await service.rpc("log_purchase_failure", { p_stage: stage, p_reason: reason });
+    await service.rpc("log_purchase_failure", { p_stage: stage, p_reason: reason, p_user_id: userId });
   } catch {
     // Diagnostics never change the answer.
   }

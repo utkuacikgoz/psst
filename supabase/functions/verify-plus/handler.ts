@@ -4,11 +4,13 @@ export interface VerifiedPurchase {
   originalTransactionId: string;
   appAccountToken?: string;
   active: boolean;
+  /** Where Apple verified it: a Sandbox purchase lasts 24 hours and can't be shared. */
+  environment?: "Production" | "Sandbox";
 }
 export interface VerifyPlusDeps {
   authenticate(authorization: string): Promise<string | null>;
   /** Verifies device proof, then fetches fresh transaction status from Apple. */
-  verify(proof: string): Promise<VerifiedPurchase>;
+  verify(proof: string, userId: string): Promise<VerifiedPurchase>;
   record(userId: string, purchase: VerifiedPurchase): Promise<void>;
   /** True when this account was verified in the last few minutes: no need to ask Apple again. */
   isCurrent?(userId: string): Promise<boolean>;
@@ -29,7 +31,7 @@ export async function handleVerifyPlus(req: Request, deps: VerifyPlusDeps): Prom
     return new Response(null, { status: 204 });
   }
   let purchase: VerifiedPurchase;
-  try { purchase = await deps.verify(proof); }
+  try { purchase = await deps.verify(proof, userId); }
   catch { return json({ error: "purchase_verification_unavailable" }, 503); }
   // Accounts are anonymous and live on one phone, so a restore on a new phone is a
   // new account: the account that proves the Apple-signed purchase now holds it,

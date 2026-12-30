@@ -50,7 +50,7 @@ def rpc(token, fn, **params):
 def send(token, connection):
     status, body = call("/functions/v1/send-signal",
                         {"event_id": str(uuid.uuid4()), "connection_id": connection, "effect_id": "psst"}, token)
-    print(f"  sent a Psst: {status} {body}", flush=True)
+    print(f"  sent a Psst: {status} {'ok' if 200 <= status < 300 else 'failed'}", flush=True)
 
 
 def heart() -> list[list[list[float]]]:
@@ -67,7 +67,7 @@ def heart() -> list[list[list[float]]]:
 def send_doodle(token, connection):
     status, body = call("/functions/v1/send-signal", {"event_id": str(uuid.uuid4()), "connection_id": connection,
                                                       "effect_id": "doodle", "doodle": heart()}, token)
-    print(f"  sent a doodle: {status} {body}", flush=True)
+    print(f"  sent a doodle: {status} {'ok' if 200 <= status < 300 else 'failed'}", flush=True)
 
 
 status, body = call("/auth/v1/signup", {"data": {}})

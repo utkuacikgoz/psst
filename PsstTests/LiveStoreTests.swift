@@ -1131,33 +1131,36 @@ final class WidgetTests: XCTestCase {
         let suite = "WidgetReadTokenTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
+        let vault = MemoryTokenVault()
         let api = FakeAPI()
         let account = UUID()
         api.accountID = account
 
         api.widgetTokenError = APIError.offline
-        await WidgetReadToken.register(for: account, api: api, in: defaults)
-        let token = try XCTUnwrap(defaults.string(forKey: WidgetReadToken.tokenKey))
+        await WidgetReadToken.register(for: account, api: api, in: defaults, vault: vault)
+        let token = try XCTUnwrap(vault.token)
         XCTAssertEqual(token.count, 43)
         XCTAssertNil(token.rangeOfCharacter(from: CharacterSet(charactersIn: "+/=")), "base64url, unpadded")
+        XCTAssertNil(defaults.string(forKey: WidgetReadToken.tokenKey), "kept in the Keychain, not the App Group")
         XCTAssertNil(defaults.string(forKey: WidgetReadToken.accountKey), "not registered yet")
 
         api.widgetTokenError = nil
-        await WidgetReadToken.register(for: account, api: api, in: defaults)
+        await WidgetReadToken.register(for: account, api: api, in: defaults, vault: vault)
         XCTAssertEqual(api.widgetTokens, [token, token], "the same token is tried again")
         XCTAssertEqual(defaults.string(forKey: WidgetReadToken.accountKey), account.uuidString)
 
-        await WidgetReadToken.register(for: account, api: api, in: defaults)
+        await WidgetReadToken.register(for: account, api: api, in: defaults, vault: vault)
         XCTAssertEqual(api.widgetTokens.count, 2, "not sent again once the server has it")
 
         let next = UUID()
         api.accountID = next
-        await WidgetReadToken.register(for: next, api: api, in: defaults)
+        await WidgetReadToken.register(for: next, api: api, in: defaults, vault: vault)
         XCTAssertEqual(api.widgetTokens.count, 3)
         XCTAssertNotEqual(api.widgetTokens.last, token, "a new account gets a new token")
         XCTAssertEqual(defaults.string(forKey: WidgetReadToken.accountKey), next.uuidString)
 
-        WidgetReadToken.clear(in: defaults)
+        WidgetReadToken.clear(in: defaults, vault: vault)
+        XCTAssertNil(vault.token)
         XCTAssertNil(defaults.string(forKey: WidgetReadToken.tokenKey))
         XCTAssertNil(defaults.string(forKey: WidgetReadToken.accountKey))
     }

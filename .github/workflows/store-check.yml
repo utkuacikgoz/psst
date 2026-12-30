@@ -42,7 +42,7 @@ jobs:
                   print("::add-mask::" + value)
           '
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: pip install -q pyjwt==2.15.1 cryptography==51.0.1
+      - run: pip install -q --require-hashes -r ci/asc-requirements.txt
       - run: python3 scripts/${{ inputs.what == 'review' && 'review_status.py' || 'check_offer_codes.py' }}
         env:
           CODE: ${{ inputs.code }}

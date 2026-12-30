@@ -21,6 +21,23 @@ export interface SendSignalDeps {
    * to Apple happens afterwards, so "sending" doesn't wait on APNs.
    */
   background?(work: Promise<unknown>): void;
+  /** Milliseconds since 1970 (tests pass a fixed clock). */
+  now?(): number;
+}
+
+/** A push still "pending" this long after the signal was stored was never attempted (or its attempt died). */
+export const PENDING_RETRY_MS = 30_000;
+
+/**
+ * Whether a duplicate's push should be tried again: it failed, or it is still
+ * pending long after the signal was stored. A pending push from the last few
+ * seconds is the first request's hand-off still running.
+ */
+export function needsDelivery(data: SendSignalResult, nowMs: number): boolean {
+  if (data.push_status === "failed") return true;
+  if (data.push_status !== "pending") return false;
+  const created = Date.parse(data.created_at);
+  return !Number.isFinite(created) || nowMs - created >= PENDING_RETRY_MS;
 }
 
 /** What public.send_signal refuses with, which the app (and the smoke test) act on. */
@@ -76,6 +93,10 @@ export async function handleSendSignal(req: Request, deps: SendSignalDeps): Prom
     ...(isPrompt(prompt) ? { p_prompt: prompt } : {}),
   });
   if (error || !data) return refusal(error, status, SEND_ERRORS, "send_failed");
+
+  // A retry with the same event id gets the stored answer. Its push is tried again
+  // only if it failed or was never attempted, so repeating an id can't re-push.
+  if (data.duplicate && !needsDelivery(data, deps.now?.() ?? Date.now())) return json(data, 200);
 
   if (deps.background) {
     // The signal is stored and visible in the recipient's in-app inbox either way.

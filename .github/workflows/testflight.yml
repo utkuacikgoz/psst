@@ -19,6 +19,11 @@ on:
         type: choice
         options: [production, development]
         default: production
+      runner:
+        description: Mac to build on (Intel when Apple-silicon Macs are short; needs Xcode 26 on the image)
+        type: choice
+        options: [macos-26, macos-15-intel]
+        default: macos-26
 
 concurrency:
   group: testflight
@@ -29,7 +34,7 @@ permissions:
 
 jobs:
   upload:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     environment: ${{ inputs.target }}
     env:

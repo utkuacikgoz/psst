@@ -129,8 +129,12 @@ enum DoodleStamp: String, CaseIterable, Identifiable {
     private static func quad(_ p0: CGPoint, _ p1: CGPoint, _ p2: CGPoint, steps: Int) -> [CGPoint] {
         (1...steps).map { step in
             let t = CGFloat(step) / CGFloat(steps), u = 1 - t
-            return CGPoint(x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
-                           y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y)
+            // Weights first: one long mixed-literal expression is too slow to type-check
+            // on slower Macs (Intel CI runners time out on it).
+            let a: CGFloat = u * u, b: CGFloat = 2 * u * t, c: CGFloat = t * t
+            let x: CGFloat = a * p0.x + b * p1.x + c * p2.x
+            let y: CGFloat = a * p0.y + b * p1.y + c * p2.y
+            return CGPoint(x: x, y: y)
         }
     }
 

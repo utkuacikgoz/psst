@@ -310,6 +310,83 @@ Privacy policy: https://psstapp.fun/privacy · Terms: https://psstapp.fun/terms 
 
 **App Privacy:** doodles are covered by the existing **User Content → Other User Content** (linked, not tracking, App Functionality); the privacy manifest now lists it too. The device's time zone is now saved on the account (streak days and the recap's Sunday 6 PM). Apple has no time-zone category and it is far coarser than "Coarse Location", so the safe declaration is **Other Data → App Functionality, linked to the user, not used for tracking**. Weekly recap and Psst links collect nothing else new: the recap is computed from Pssts already stored, and a Psst link stores only the same invite row as an invite code.
 
+## 1.0.15 (build 57)
+
+1.0.14 (build 54) is live on the App Store and is the baseline for rule 3. Changes: the app-side security fixes (owner, 30 Dec 2026), no new screens; see DESIGN.md "Security fixes". What's New: owner pick A, 31 Dec 2026; its translations are flagged for a native check.
+
+**What's New in This Version:**
+
+```
+• Psst back from a notification now asks for Face ID when your iPhone is locked
+• Your widget keeps its data more safely on your iPhone
+• Small fixes
+```
+
+**What's New in This Version (tr):**
+
+```
+• Bildirimden geri psst, iPhone'un kilitliyken artık Face ID ister
+• Widget'ın verilerini iPhone'unda daha güvenli saklar
+• Küçük düzeltmeler
+```
+
+**What's New in This Version (es-MX):**
+
+```
+• Responder un Psst desde una notificación ahora pide Face ID cuando tu iPhone está bloqueado
+• Tu widget guarda sus datos de forma más segura en tu iPhone
+• Pequeños arreglos
+```
+
+**What's New in This Version (de-DE):**
+
+```
+• Psst zurück aus einer Mitteilung fragt jetzt nach Face ID, wenn dein iPhone gesperrt ist
+• Dein Widget bewahrt seine Daten sicherer auf deinem iPhone auf
+• Kleine Verbesserungen
+```
+
+**What's New in This Version (ja):**
+
+```
+• iPhoneがロック中に通知からPsstを返すと、Face IDを求めるようになりました
+• ウィジェットのデータをiPhone内により安全に保存します
+• 細かな修正
+```
+
+**What's New in This Version (pt-BR):**
+
+```
+• Responder com Psst pela notificação agora pede Face ID quando o iPhone está bloqueado
+• Seu widget guarda os dados com mais segurança no iPhone
+• Pequenas correções
+```
+
+**Notes for the reviewer:**
+
+```
+Psst lets two people who have both agreed to connect send each other a one-tap "Psst". There is no login: an anonymous account is created when you enter a name.
+
+What's new in 1.0.15 (security, no new features):
+- The "Psst back" button on a Psst notification now requires Face ID or the passcode when the iPhone is locked, like the widget and Control Center buttons already did.
+- The Home Screen widget's read token moved from shared app storage to the Keychain (this device only, not in backups). Signing out also clears the widget's last doodle.
+
+Psst+ for two (since 1.0.13): someone who bought Psst+ (non-consumable "psstplus.unlock", unchanged) can share it with one connected person, like a gift to one other user; refunds go to the buyer. A Sandbox purchase works for 24 hours at a time and the app re-checks it at launch.
+
+To try it with a real person (our team):
+1. Open the app, enter any name, and choose whether to allow notifications.
+2. On home, tap "I have a code" and enter:  {REVIEW_CODE}
+   (backup code:  {BACKUP_CODE})
+3. Tap Connect. A band for "Psst Team" appears on home.
+4. Tap the band to send a Psst. We'll psst you back within a few minutes during review hours. To try PSST BACK, add the Psst widget to the Home Screen after we've pssted you.
+
+Safety: hold any band (or Settings → People) to Remove, Block or Report. Reporting also blocks. On a doodle, ••• offers Hide doodle, Block and Report. Reports are reviewed within 24 hours; a report keeps a copy of the reported doodle for 90 days so it can be reviewed after the block. Settings → Delete account removes the account and its data immediately (reports stay, without the account, until their 90 days are up).
+
+Psst+ (in-app purchase "psstplus.unlock", non-consumable, unchanged): home → "Psst+" → Unlock, or "Redeem a code". Pssting, replies, invites, doodles, the daily prompt, two stamps, the streak saver and the small widget are free.
+
+Privacy policy: https://psstapp.fun/privacy · Terms: https://psstapp.fun/terms · Support: https://psstapp.fun/support
+```
+
 ## 1.0.14 (build 54)
 
 1.0.13 (build 53) was submitted in App Store Connect on 25 Dec 2026 and is the baseline for rule 3 once it is live. Visible changes: the 1.0.14 picks 1A 2A 3A and two approved additions (29 Dec 2026); see DESIGN.md. What's New: owner pick A, 29 Dec 2026; its translations are flagged for a native check.
